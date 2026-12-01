@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Placement Alerts: tech stack and process diagrams</title>
+<style>
+  :root{--ink:#1f2430;--mute:#5d6577;--line:#d7deea;--bg:#f6f8fc;--blue:#1a73e8;--green:#188038;--amber:#b06000;--red:#c5221f;--violet:#7b4fd6;--card:#fff}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink);background:var(--bg);line-height:1.55}
+  .wrap{max-width:1040px;margin:0 auto;padding:32px 18px 80px}
+  h1{margin:0 0 6px;font-size:30px}
+  h2{margin:46px 0 12px;font-size:24px;border-bottom:2px solid var(--line);padding-bottom:6px}
+  .lead{color:var(--mute);font-size:17px;margin:0 0 18px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:14px 0;overflow-x:auto}
+  svg{display:block;width:100%;height:auto;min-width:760px}
+  svg text{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;fill:#1f2430}
+  .t{font-size:13px}.tb{font-size:13px;font-weight:700}.ts{font-size:11.5px;fill:#5d6577}
+  table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;font-size:14.5px}
+  th,td{text-align:left;padding:9px 13px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{background:#eef2f9;font-size:12.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute)}
+  tr:last-child td{border-bottom:0}
+  code{background:#eef2f9;border-radius:5px;padding:1px 6px;font-size:13px}
+  .note{border-left:4px solid var(--blue);background:#eaf2fe;border-radius:8px;padding:12px 16px;margin:14px 0}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin:6px 0}
+  .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+  .tag{display:inline-block;font-size:12px;font-weight:700;border-radius:99px;padding:2px 10px;background:#eef2f9;color:var(--mute)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>Placement Alerts: tech stack and how it works</h1>
+<p class="lead">What each part is built with, and how an email travels from a student's Gmail to their Telegram. Based on the current code in <code>app/</code>.</p>
+
+<div class="legend">
+  <span><i style="background:#e8f0fe;border:1px solid #1a73e8"></i>Our app (Python)</span>
+  <span><i style="background:#fff1d6;border:1px solid #b06000"></i>External service</span>
+  <span><i style="background:#e6f4ea;border:1px solid #188038"></i>Storage</span>
+  <span><i style="background:#f1eafc;border:1px solid #7b4fd6"></i>Student</span>
+</div>
+
+<h2>1. The big picture</h2>
+<div class="card">
+<svg viewBox="0 0 1000 470" role="img" aria-label="System architecture">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5d6577"/></marker>
+  </defs>
+  <!-- student -->
+  <rect x="20" y="170" width="150" height="120" rx="12" fill="#f1eafc" stroke="#7b4fd6"/>
+  <text x="95" y="200" text-anchor="middle" class="tb">Student</text>
+  <text x="95" y="222" text-anchor="middle" class="ts">Browser: consent page</text>
+  <text x="95" y="240" text-anchor="middle" class="ts">Telegram app: alerts</text>
+  <text x="95" y="258" text-anchor="middle" class="ts">Gmail inbox</text>
+
+  <!-- app -->
+  <rect x="270" y="40" width="460" height="390" rx="14" fill="#f3f7ff" stroke="#1a73e8" stroke-width="1.5"/>
+  <text x="500" y="66" text-anchor="middle" class="tb">Placement Alerts app: one Python process (FastAPI + Uvicorn)</text>
+
+  <rect x="295" y="90" width="190" height="86" rx="10" fill="#e8f0fe" stroke="#1a73e8"/>
+  <text x="390" y="114" text-anchor="middle" class="tb">Web layer</text>
+  <text x="390" y="134" text-anchor="middle" class="ts">main.py: /, /connect, /auth/*</text>
+  <text x="390" y="150" text-anchor="middle" class="ts">/dashboard, /healthz</text>
+  <text x="390" y="166" text-anchor="middle" class="ts">signed cookie sessions</text>
+
+  <rect x="515" y="90" width="190" height="86" rx="10" fill="#e8f0fe" stroke="#1a73e8"/>
+  <text x="610" y="114" text-anchor="middle" class="tb">Telegram bot thread</text>
+  <text x="610" y="134" text-anchor="middle" class="ts">telegram.py: long-polling</text>
+  <text x="610" y="150" text-anchor="middle" class="ts">menu buttons, one-time codes</text>
+  <text x="610" y="166" text-anchor="middle" class="ts">sends the alerts</text>
+
+  <rect x="295" y="200" width="190" height="86" rx="10" fill="#e8f0fe" stroke="#1a73e8"/>
+  <text x="390" y="224" text-anchor="middle" class="tb">Monitor worker thread</text>
+  <text x="390" y="244" text-anchor="middle" class="ts">worker.py: every 60 s</text>
+  <text x="390" y="260" text-anchor="middle" class="ts">8 parallel threads over users</text>
+  <text x="390" y="276" text-anchor="middle" class="ts">retries, skips bad emails</text>
+
+  <rect x="515" y="200" width="190" height="86" rx="10" fill="#e8f0fe" stroke="#1a73e8"/>
+  <text x="610" y="224" text-anchor="middle" class="tb">Classifier</text>
+  <text x="610" y="244" text-anchor="middle" class="ts">classifier.py: prompt + JSON</text>
+  <text x="610" y="260" text-anchor="middle" class="ts">decides: relevant? what type?</text>
+  <text x="610" y="276" text-anchor="middle" class="ts">extracts date, links, company</text>
+
+  <rect x="295" y="312" width="190" height="94" rx="10" fill="#e8f0fe" stroke="#1a73e8"/>
+  <text x="390" y="336" text-anchor="middle" class="tb">Gmail module + crypto</text>
+  <text x="390" y="356" text-anchor="middle" class="ts">gmail.py: OAuth, new mail list</text>
+  <text x="390" y="372" text-anchor="middle" class="ts">crypto.py: Fernet encryption</text>
+  <text x="390" y="388" text-anchor="middle" class="ts">revoke token on delete</text>
+
+  <rect x="515" y="312" width="190" height="94" rx="10" fill="#e6f4ea" stroke="#188038"/>
+  <text x="610" y="336" text-anchor="middle" class="tb">Database</text>
+  <text x="610" y="356" text-anchor="middle" class="ts">db.py: SQLite (data/app.db)</text>
+  <text x="610" y="372" text-anchor="middle" class="ts">users, codes, duplicate markers,</text>
+  <text x="610" y="388" text-anchor="middle" class="ts">failure counters</text>
+
+  <!-- externals -->
+  <rect x="820" y="40" width="160" height="80" rx="12" fill="#fff1d6" stroke="#b06000"/>
+  <text x="900" y="68" text-anchor="middle" class="tb">Google</text>
+  <text x="900" y="88" text-anchor="middle" class="ts">OAuth sign-in</text>
+  <text x="900" y="104" text-anchor="middle" class="ts">Gmail API (read-only)</text>
+
+  <rect x="820" y="170" width="160" height="80" rx="12" fill="#fff1d6" stroke="#b06000"/>
+  <text x="900" y="198" text-anchor="middle" class="tb">Telegram</text>
+  <text x="900" y="218" text-anchor="middle" class="ts">Bot API</text>
+  <text x="900" y="234" text-anchor="middle" class="ts">delivers alerts</text>
+
+  <rect x="820" y="300" width="160" height="80" rx="12" fill="#fff1d6" stroke="#b06000"/>
+  <text x="900" y="328" text-anchor="middle" class="tb">Groq</text>
+  <text x="900" y="348" text-anchor="middle" class="ts">LLM: gpt-oss-120b</text>
+  <text x="900" y="364" text-anchor="middle" class="ts">reads email text</text>
+
+  <!-- arrows -->
+  <path d="M170 215 H270" stroke="#5d6577" stroke-width="1.5" fill="none" marker-end="url(#a)" marker-start="url(#a)"/>
+  <path d="M485 133 H515" stroke="#5d6577" stroke-width="1.5" fill="none" marker-end="url(#a)" marker-start="url(#a)"/>
+  <path d="M390 176 V200" stroke="#5d6577" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+  <path d="M485 243 H515" stroke="#5d6577" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+  <path d="M390 286 V312" stroke="#5d6577" stroke-width="1.5" fill="none" marker-end="url(#a)" marker-start="url(#a)"/>
+  <path d="M485 359 H515" stroke="#5d6577" stroke-width="1.5" fill="none" marker-end="url(#a)" marker-start="url(#a)"/>
+  <path d="M730 80 H820" stroke="#5d6577" stroke-width="1.5" fill="none" marker-end="url(#a)" marker-start="url(#a)"/>
+  <path d="M705 133 H760 V200 H820" stroke="#5d6577" stroke-width="1.5" fill="none" marker-end="url(#a)" marker-start="url(#a)"/>
+  <path d="M705 255 H760 V340 H820" stroke="#5d6577" stroke-width="1.5" fill="none" marker-end="url(#a)" marker-start="url(#a)"/>
+  <path d="M485 345 Q650 440 880 380 V380" stroke="#5d6577" stroke-width="1.2" fill="none" stroke-dasharray="4 4"/>
+  <text x="640" y="450" class="ts" text-anchor="middle">Gmail module also talks to Google (token refresh, list and fetch mail, revoke)</text>
+  <path d="M170 255 Q460 460 820 235" stroke="#7b4fd6" stroke-width="1" fill="none" stroke-dasharray="3 5" opacity="0"/>
+</svg>
+</div>
+<div class="note">Everything in the blue box runs as <b>one process</b>: the web server plus two background threads. That is why the pilot must run exactly one copy of the app.</div>
+
+<h2>2. Tech stack for each part</h2>
+<table>
+<tr><th>Part</th><th>Technology</th><th>File</th><th>What it does</th></tr>
+<tr><td>Web server / API</td><td>Python 3.11, <b>FastAPI</b>, <b>Uvicorn</b>, Starlette sessions (signed cookies, <code>itsdangerous</code>)</td><td><code>main.py</code></td><td>Home page, connect page, Google sign-in callback, dashboard, delete, <code>/healthz</code>; blocks cross-site form posts</td></tr>
+<tr><td>Gmail sign-in and reading</td><td><b>Google OAuth 2.0</b> (<code>google-auth-oauthlib</code>), <b>Gmail API</b> (<code>google-api-python-client</code>), scope <code>gmail.readonly</code></td><td><code>gmail.py</code></td><td>Consent flow, refresh token, lists new INBOX mail via history cursor, fetches one message at a time, revokes access on delete</td></tr>
+<tr><td>Token protection</td><td><b>Fernet</b> (AES-128-CBC + HMAC) from <code>cryptography</code></td><td><code>crypto.py</code></td><td>Encrypts every refresh token before it is stored</td></tr>
+<tr><td>AI filtering</td><td><b>Groq API</b> over <code>httpx</code>, model <code>openai/gpt-oss-120b</code>, JSON-mode reply, temperature 0</td><td><code>classifier.py</code></td><td>Decides if the email is a placement/internship email and extracts company, date, time, deadline, links, location. Unsure results alert with a "check the original" warning</td></tr>
+<tr><td>Student messaging</td><td><b>Telegram Bot API</b> over <code>httpx</code>, long-polling, inline buttons</td><td><code>telegram.py</code></td><td>Start, Connect Gmail button, Pause/Resume/Delete menu, sends formatted alerts, handles blocked bot</td></tr>
+<tr><td>Background monitor</td><td>Python <code>threading</code> + <code>ThreadPoolExecutor</code> (8 workers)</td><td><code>worker.py</code></td><td>Every 60 s checks each active student, handles revoked access, expired cursors and failing emails</td></tr>
+<tr><td>Storage</td><td><b>SQLite</b> (<code>sqlite3</code>) with one global lock</td><td><code>db.py</code></td><td>Users, one-time codes, hashed duplicate markers, failure counters, user cap</td></tr>
+<tr><td>Configuration</td><td><code>python-dotenv</code>, <code>.env</code> file</td><td><code>config.py</code></td><td>Keys, base URL, poll interval, <code>MAX_USERS</code>, production safety checks</td></tr>
+<tr><td>Tests and tools</td><td><b>pytest</b>, helper scripts</td><td><code>tests/</code>, <code>scripts/</code></td><td>22 tests; <code>check_setup.py</code> verifies keys, <code>try_classifier.py</code> tries the AI on samples</td></tr>
+</table>
+
+<h2>3. Student onboarding (one time, about 30 seconds)</h2>
+<div class="card">
+<svg viewBox="0 0 1000 520" role="img" aria-label="Onboarding sequence">
+  <defs><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#1a73e8"/></marker></defs>
+  <g class="tb">
+    <rect x="30" y="14" width="150" height="34" rx="8" fill="#f1eafc" stroke="#7b4fd6"/><text x="105" y="36" text-anchor="middle">Student</text>
+    <rect x="260" y="14" width="150" height="34" rx="8" fill="#e8f0fe" stroke="#1a73e8"/><text x="335" y="36" text-anchor="middle">Telegram bot</text>
+    <rect x="490" y="14" width="150" height="34" rx="8" fill="#e8f0fe" stroke="#1a73e8"/><text x="565" y="36" text-anchor="middle">Web app</text>
+    <rect x="720" y="14" width="120" height="34" rx="8" fill="#fff1d6" stroke="#b06000"/><text x="780" y="36" text-anchor="middle">Google</text>
+    <rect x="870" y="14" width="110" height="34" rx="8" fill="#e6f4ea" stroke="#188038"/><text x="925" y="36" text-anchor="middle">Database</text>
+  </g>
+  <g stroke="#c9d2e3" stroke-dasharray="4 4"><line x1="105" y1="48" x2="105" y2="505"/><line x1="335" y1="48" x2="335" y2="505"/><line x1="565" y1="48" x2="565" y2="505"/><line x1="780" y1="48" x2="780" y2="505"/><line x1="925" y1="48" x2="925" y2="505"/></g>
+  <g stroke="#1a73e8" stroke-width="1.6" fill="none" marker-end="url(#b)">
+    <path d="M105 80 H333"/><path d="M335 120 H923"/><path d="M335 160 H103"/>
+    <path d="M105 200 H563"/><path d="M565 240 H923"/><path d="M565 280 H103"/>
+    <path d="M105 320 H778"/><path d="M780 360 H563"/><path d="M565 400 H923"/><path d="M565 440 H333"/><path d="M335 480 H103"/>
+  </g>
+  <g class="t">
+    <text x="115" y="74">1. Taps Start</text>
+    <text x="345" y="114">2. Create one-time code (10 min), save chat id</text>
+    <text x="115" y="154" >3. "Connect Gmail" button</text>
+    <text x="115" y="194">4. Opens /connect?c=code</text>
+    <text x="575" y="234">check code valid</text>
+    <text x="115" y="274">5. Page shows which Telegram account gets alerts</text>
+    <text x="115" y="314">6. Continue with Google, tick read-only permission</text>
+    <text x="590" y="354">7. Returns with auth code</text>
+    <text x="575" y="394">8. Store encrypted refresh token; check user cap</text>
+    <text x="345" y="434">9. Bind chat to account (code used once)</text>
+    <text x="115" y="474">10. "All set. Monitoring on" (starts from now, no old mail)</text>
+  </g>
+</svg>
+</div>
+
+<h2>4. What happens every minute for each student</h2>
+<div class="card">
+<svg viewBox="0 0 1000 640" role="img" aria-label="Monitoring flow">
+  <defs><marker id="c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5d6577"/></marker></defs>
+  <g stroke="#5d6577" stroke-width="1.5" fill="none" marker-end="url(#c)">
+    <path d="M200 62 V90"/><path d="M200 138 V168"/><path d="M200 216 V246"/><path d="M200 294 V324"/><path d="M200 372 V402"/><path d="M200 450 V480"/><path d="M200 528 V560"/>
+    <path d="M320 192 H520"/><path d="M320 270 H520"/><path d="M320 426 H520"/>
+    <path d="M320 349 H520" />
+  </g>
+  <rect x="80" y="14" width="240" height="48" rx="10" fill="#e8f0fe" stroke="#1a73e8"/><text x="200" y="43" text-anchor="middle" class="tb">Timer fires (every 60 s)</text>
+
+  <rect x="80" y="90" width="240" height="48" rx="10" fill="#e8f0fe" stroke="#1a73e8"/><text x="200" y="112" text-anchor="middle" class="tb">Load active students</text><text x="200" y="128" text-anchor="middle" class="ts">monitoring on, Telegram linked</text>
+
+  <rect x="80" y="168" width="240" height="48" rx="10" fill="#e8f0fe" stroke="#1a73e8"/><text x="200" y="190" text-anchor="middle" class="tb">Refresh Google access</text><text x="200" y="206" text-anchor="middle" class="ts">decrypt token, ask Gmail history</text>
+
+  <rect x="80" y="246" width="240" height="48" rx="10" fill="#e8f0fe" stroke="#1a73e8"/><text x="200" y="268" text-anchor="middle" class="tb">List new INBOX mail</text><text x="200" y="284" text-anchor="middle" class="ts">skip Promotions, Social, Spam, Drafts, Sent</text>
+
+  <rect x="80" y="324" width="240" height="48" rx="10" fill="#e8f0fe" stroke="#1a73e8"/><text x="200" y="346" text-anchor="middle" class="tb">For each new email</text><text x="200" y="362" text-anchor="middle" class="ts">already processed? skip (hash marker)</text>
+
+  <rect x="80" y="402" width="240" height="48" rx="10" fill="#fff1d6" stroke="#b06000"/><text x="200" y="424" text-anchor="middle" class="tb">Send text to Groq AI</text><text x="200" y="440" text-anchor="middle" class="ts">relevant? type? extract details</text>
+
+  <rect x="80" y="480" width="240" height="48" rx="10" fill="#fff1d6" stroke="#b06000"/><text x="200" y="502" text-anchor="middle" class="tb">Relevant: send Telegram alert</text><text x="200" y="518" text-anchor="middle" class="ts">rejection or other mail: say nothing</text>
+
+  <rect x="80" y="560" width="240" height="56" rx="10" fill="#e6f4ea" stroke="#188038"/><text x="200" y="582" text-anchor="middle" class="tb">Save hash marker, move cursor</text><text x="200" y="598" text-anchor="middle" class="ts">email text is discarded from memory</text>
+
+  <!-- side cases -->
+  <rect x="520" y="164" width="440" height="56" rx="10" fill="#fdecea" stroke="#c5221f"/><text x="540" y="186" class="tb">Student removed Google access</text><text x="540" y="204" class="ts">pause monitoring and tell the student in Telegram</text>
+  <rect x="520" y="242" width="440" height="56" rx="10" fill="#fef3e0" stroke="#b06000"/><text x="540" y="264" class="tb">Gmail lost its cursor (history expired)</text><text x="540" y="282" class="ts">warn "you may have missed emails", restart from now</text>
+  <rect x="520" y="320" width="440" height="56" rx="10" fill="#e6f4ea" stroke="#188038"/><text x="540" y="342" class="tb">Duplicate protection</text><text x="540" y="360" class="ts">SHA-256 of the Gmail message id only, kept 60 days</text>
+  <rect x="520" y="398" width="440" height="100" rx="10" fill="#fef3e0" stroke="#b06000"/><text x="540" y="420" class="tb">An email fails (AI error, Telegram error)</text><text x="540" y="440" class="ts">attempt 1 and 2: keep the cursor, retry next minute</text><text x="540" y="458" class="ts">attempt 3: skip it, tell the student to check the inbox,</text><text x="540" y="476" class="ts">continue with the rest (one bad email never blocks others)</text>
+  <rect x="520" y="518" width="440" height="56" rx="10" fill="#fdecea" stroke="#c5221f"/><text x="540" y="540" class="tb">Student blocked the bot</text><text x="540" y="558" class="ts">unlink the chat and stop sending</text>
+  <path d="M320 550 H520" stroke="#5d6577" stroke-width="1.5" fill="none" marker-end="url(#c)" stroke-dasharray="4 4"/>
+</svg>
+</div>
+
+<h2>5. What is stored, and what is not</h2>
+<div class="card">
+<svg viewBox="0 0 1000 300" role="img" aria-label="Data stored vs not stored">
+  <rect x="20" y="20" width="470" height="260" rx="12" fill="#e6f4ea" stroke="#188038"/>
+  <text x="255" y="50" text-anchor="middle" class="tb">Stored in the database</text>
+  <g class="t">
+    <text x="45" y="85">• Student's Google email address</text>
+    <text x="45" y="112">• Refresh token, encrypted (Fernet)</text>
+    <text x="45" y="139">• Telegram chat id</text>
+    <text x="45" y="166">• Gmail cursor (history id) and on/off flag</text>
+    <text x="45" y="193">• Hash of each processed message id (60 days)</text>
+    <text x="45" y="220">• Failure counters (hash only), short-lived codes</text>
+  </g>
+  <rect x="510" y="20" width="470" height="260" rx="12" fill="#fdecea" stroke="#c5221f"/>
+  <text x="745" y="50" text-anchor="middle" class="tb">Never stored</text>
+  <g class="t">
+    <text x="535" y="85">• Email subjects, senders or bodies</text>
+    <text x="535" y="112">• Extracted details (company, dates, links)</text>
+    <text x="535" y="139">• Copies of the alerts we send</text>
+    <text x="535" y="176" class="tb">But note, in transit:</text>
+    <text x="535" y="203">• Email text goes to Groq for analysis</text>
+    <text x="535" y="230">• The summary goes through Telegram</text>
+    <text x="535" y="257" class="ts">Say both plainly in the privacy policy.</text>
+  </g>
+</svg>
+</div>
+
+<h2>6. Where this goes next</h2>
+<table>
+<tr><th>Today (pilot)</th><th>For all students</th></tr>
+<tr><td>SQLite on one disk</td><td>Postgres with migrations</td></tr>
+<tr><td>Web, bot and monitor in one process</td><td>Separate web and worker services; Telegram webhook</td></tr>
+<tr><td>Groq free or low tier</td><td>Paid tier with a queue and a cheap pre-filter</td></tr>
+<tr><td>Google unverified (up to ~100 users)</td><td>Google verification and security assessment</td></tr>
+<tr><td>Runs on your PC</td><td>Docker on a host with HTTPS (Render, Railway or Fly; not Vercel as built)</td></tr>
+</table>
+
+</div>
+</body>
+</html>

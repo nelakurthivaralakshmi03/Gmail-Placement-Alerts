@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Create your account · Placement Alerts</title>
+<meta name="description" content="Sign up for Placement Alerts: free during the pilot. Name and mobile number, then connect Telegram and Gmail.">
+<meta name="theme-color" content="#080b16">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/extra.css">
+</head>
+<body>
+<div class="sky" aria-hidden="true"><div class="orb a"></div><div class="orb b"></div><div class="orb c"></div><div class="grain"></div></div>
+
+<header class="nav"><div class="wrap">
+  <a class="brand" href="index.html"><span class="logo">✦</span> Placement Alerts</a>
+  <div class="actions"><span style="color:var(--mute);font-size:14.5px">Have an account?</span><a class="btn ghost small" href="signin.html">Sign in</a></div>
+</div></header>
+
+<main class="wrap auth">
+  <div class="pitch">
+    <span class="pill" id="status"><span class="dot"></span><span class="txt">Pilot open</span></span>
+    <h1>Create your account in <em>half a minute.</em></h1>
+    <p class="lead">Tell us who you are, then connect Telegram and Gmail. After that, placement emails find you instead of the other way round.</p>
+    <ul class="perks">
+      <li><span>⚡</span><div><b>Alerts in about a minute</b><br>Tests, interviews, shortlists, offers and deadlines, summarised.</div></li>
+      <li><span>🔒</span><div><b>Read-only, never stored</b><br>We can’t send or delete mail, and we don’t keep your emails.</div></li>
+      <li><span>🎓</span><div><b>Free during the pilot</b><br>Limited places, so sign up early.</div></li>
+    </ul>
+  </div>
+
+  <div class="auth-card glow-border">
+    <div class="stepper" aria-hidden="true"><span class="on"></span><span></span><span></span></div>
+
+    <div id="form-wrap">
+      <h2>Sign up</h2>
+      <p class="hint">Step 1 of 3: your details</p>
+      <div class="err" id="err" role="alert"></div>
+      <form id="signup-form" novalidate>
+        <div class="field">
+          <label for="name">Full name</label>
+          <input class="input" id="name" name="name" autocomplete="name" placeholder="e.g. Asha Rao" maxlength="80" required>
+        </div>
+        <div class="field">
+          <label for="phone">Mobile number</label>
+          <div class="phone-row">
+            <select class="input" name="cc" aria-label="Country code">
+              <option value="+91" selected>🇮🇳 +91</option>
+              <option value="+1">🇺🇸 +1</option>
+              <option value="+44">🇬🇧 +44</option>
+              <option value="+971">🇦🇪 +971</option>
+              <option value="+65">🇸🇬 +65</option>
+              <option value="+61">🇦🇺 +61</option>
+              <option value="+49">🇩🇪 +49</option>
+            </select>
+            <input class="input" id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="98765 43210" required>
+          </div>
+        </div>
+        <div class="field">
+          <label for="college">College or university <em>(optional)</em></label>
+          <input class="input" id="college" name="college" autocomplete="organization" placeholder="e.g. ABC Institute of Technology" maxlength="120">
+        </div>
+        <label class="check-row">
+          <input type="checkbox" name="consent" required>
+          <span>I agree to the <a href="terms.html" target="_blank" rel="noopener">terms</a> and the <a href="privacy.html" target="_blank" rel="noopener">privacy policy</a>, and allow Placement Alerts to store my name and mobile number and to read my new Gmail messages (read-only) to send me alerts.</span>
+        </label>
+        <button class="btn primary" id="submit" type="submit">Create my account →</button>
+      </form>
+      <p class="alt">Already registered? <a href="signin.html">Sign in</a></p>
+      <p class="safe">🔐 Your number is never shown to anyone and is not used for marketing.</p>
+    </div>
+
+    <div class="success" id="success">
+      <div class="check" aria-hidden="true">✓</div>
+      <h2>You’re in, <span data-name></span>!</h2>
+
+      <div class="yes">
+        <p class="hint">Two quick steps left. Both happen in Telegram.</p>
+        <div class="next">
+          <div class="now"><i>2</i><span><b>Open the bot and press Start.</b> It links this sign-up to your Telegram.</span></div>
+          <div><i>3</i><span><b>Tap Connect Gmail</b> and allow read-only access.</span></div>
+        </div>
+        <a class="btn primary" id="open-tg" href="#">Open Telegram →</a>
+        <div class="tg-options">
+          <a id="tg-app" href="#">Telegram app</a>
+          <a id="tg-web" href="#" target="_blank" rel="noopener">Telegram Web</a>
+          <button type="button" id="tg-copy">Copy link</button>
+        </div>
+        <p class="pc-tip"><b>On a computer?</b> If nothing opens, install Telegram Desktop, or choose <b>Telegram Web</b> and sign in. When the chat with the bot opens, press the <b>Start</b> button at the bottom.</p>
+        <p class="safe">The link works once. If it stops working, sign up again with the same number.</p>
+      </div>
+
+      <div class="wait" hidden>
+        <p class="hint">All pilot places are taken right now, but we’ve saved your details. We’ll open more places soon.</p>
+        <a class="btn ghost" href="index.html">Back to home</a>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script src="config.js"></script>
+<script src="assets/app.js"></script>
+<script src="assets/signup.js"></script>
+</body>
+</html>

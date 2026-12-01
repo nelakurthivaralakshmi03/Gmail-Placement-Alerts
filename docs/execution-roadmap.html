@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Placement Alerts: execution roadmap</title>
+<style>
+  :root{--ink:#1f2430;--mute:#5d6577;--line:#e3e7ef;--bg:#f6f8fc;--blue:#1a73e8;--green:#188038;--amber:#b06000;--red:#c5221f;--card:#fff}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink);background:var(--bg);line-height:1.55}
+  .wrap{max-width:960px;margin:0 auto;padding:32px 18px 70px}
+  h1{margin:0 0 6px;font-size:30px}
+  h2{margin:42px 0 12px;font-size:23px}
+  h3{margin:0 0 6px;font-size:18px}
+  .lead{color:var(--mute);margin:0 0 20px;font-size:17px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin:14px 0}
+  .phase{border-left:6px solid var(--blue)}
+  .phase.p0{border-left-color:var(--red)}
+  .phase.p1{border-left-color:var(--amber)}
+  .phase.p2{border-left-color:var(--green)}
+  .phase.p3{border-left-color:#7b4fd6}
+  .meta{color:var(--mute);font-size:14px;margin-bottom:8px}
+  table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;font-size:14.5px}
+  th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{background:#eef2f9;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute)}
+  tr:last-child td{border-bottom:0}
+  .pill{display:inline-block;font-size:12px;font-weight:700;border-radius:99px;padding:2px 10px;white-space:nowrap}
+  .you{background:#e8f0fe;color:var(--blue)}
+  .me{background:#e6f4ea;color:var(--green)}
+  .both{background:#fff1d6;color:var(--amber)}
+  .note{border-left:4px solid var(--blue);background:#eaf2fe;border-radius:8px;padding:12px 16px;margin:14px 0}
+  .note.warn{border-left-color:var(--amber);background:#fef3e0}
+  code{background:#eef2f9;border-radius:5px;padding:1px 6px;font-size:13px}
+  pre{background:#1f2430;color:#e8ecf5;border-radius:10px;padding:14px 16px;overflow:auto;font-size:13px}
+  ul,ol{margin:6px 0;padding-left:22px}
+  li{margin:4px 0}
+  .flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+  .flow span{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:14px}
+  .flow b{color:var(--mute)}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:700px){.two{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Placement Alerts: execution roadmap</h1>
+  <p class="lead">How we get from "works on my laptop" to "students use it every day". Written 2026-11-26. Based on <code>PRODUCTION_PLAN.md</code> and <code>project-status.html</code>.</p>
+
+  <div class="note"><b>Where we are:</b> the core app works locally for one user. It is not hosted, has no privacy policy, uses SQLite, and has no monitoring. <b>Where we are going:</b> a safe pilot with 20-90 volunteers first, then all ~1,200 students.</div>
+
+  <h2>1. The big picture</h2>
+  <div class="flow">
+    <span>Phase 0<br><small>Decide</small></span><b>→</b>
+    <span>Phase 1<br><small>Harden code</small></span><b>→</b>
+    <span>Phase 2<br><small>Deploy + pilot</small></span><b>→</b>
+    <span>Phase 3<br><small>Scale to everyone</small></span><b>→</b>
+    <span>Run &amp; maintain</span>
+  </div>
+  <table>
+    <tr><th>Phase</th><th>Duration</th><th>Outcome</th></tr>
+    <tr><td>0. Decisions</td><td>Days 1-3</td><td>Scope, host, domain, legal owner chosen</td></tr>
+    <tr><td>1. Code hardening</td><td>Week 1</td><td>Security holes and the "missed email" risks closed</td></tr>
+    <tr><td>2. Deploy + pilot</td><td>Weeks 2-4</td><td>Live on HTTPS; 20-90 volunteers tested for 2+ weeks</td></tr>
+    <tr><td>3. Scale</td><td>After pilot (4-8 weeks, mostly Google review)</td><td>All students can use it</td></tr>
+  </table>
+
+  <h2>2. Who does what</h2>
+  <div class="two">
+    <div class="card"><span class="pill me">Claude (code)</span>
+      <ul>
+        <li>All code fixes (P0 / P1 list)</li>
+        <li>Dockerfile, <code>/healthz</code>, CI, tests</li>
+        <li>Privacy and terms pages (draft text)</li>
+        <li>Postgres migration, worker/web split</li>
+        <li>Pilot evaluation sheet and runbook</li>
+      </ul></div>
+    <div class="card"><span class="pill you">You (owner actions)</span>
+      <ul>
+        <li>Choose hosting, buy domain</li>
+        <li>Name legal owner and grievance email</li>
+        <li>Google Cloud console: redirect URI, "In production", verification</li>
+        <li>Rotate real secrets on the server</li>
+        <li>Recruit volunteers, collect feedback</li>
+      </ul></div>
+  </div>
+
+  <h2>3. Phase 0: Decisions (days 1-3)</h2>
+  <div class="card phase p0">
+    <div class="meta">Nothing to code yet. These choices drive everything after.</div>
+    <table>
+      <tr><th>Decision</th><th>Recommendation</th><th>Owner</th></tr>
+      <tr><td>Pilot size</td><td>Start with up to 90 users (under Google's ~100 unverified limit)</td><td><span class="pill you">You</span></td></tr>
+      <tr><td>Google app type</td><td>If your college uses Google Workspace, ask the admin about <b>Internal</b> (no verification, college accounts only). Otherwise "In production, unverified" for the pilot, verified later</td><td><span class="pill you">You</span></td></tr>
+      <tr><td>Host</td><td>One small VM or container platform (Railway / Fly / Render / Lightsail) with a persistent disk</td><td><span class="pill you">You</span></td></tr>
+      <tr><td>Domain + HTTPS</td><td>e.g. <code>alerts.yourcollege.edu</code> or a cheap domain</td><td><span class="pill you">You</span></td></tr>
+      <tr><td>Legal owner and contact</td><td>Name a person or college dept and a grievance email (needed for the privacy policy)</td><td><span class="pill you">You</span></td></tr>
+    </table>
+  </div>
+
+  <h2>4. Phase 1: Code hardening (week 1)</h2>
+  <div class="card phase p1">
+    <div class="meta">Done in this order, with tests added for each. Claude does this.</div>
+    <table>
+      <tr><th>#</th><th>Task</th><th>How</th></tr>
+      <tr><td>1</td><td>Refuse weak <code>SECRET_KEY</code></td><td>Startup check in <code>config.py</code>; fail when production and default or short</td></tr>
+      <tr><td>2</td><td>Stop poison-email blocking</td><td>Per-message try/except in <code>worker.py</code>, retry counter, "could not analyse" alert after N failures, then move on</td></tr>
+      <tr><td>3</td><td>Alert on stale Gmail cursor</td><td>In <code>gmail.py</code> 404 path, tell the student "check your inbox since &lt;date&gt;"</td></tr>
+      <tr><td>4</td><td>Revoke Google token on delete</td><td>Call Google's revoke endpoint before <code>delete_user</code> (web and Telegram paths)</td></tr>
+      <tr><td>5</td><td>Anti-phishing confirmation code</td><td>After Google sign-in, show a short code on the page; student types it into the bot to finish linking</td></tr>
+      <tr><td>6</td><td>CSRF protection</td><td>Per-session token on the three POST forms</td></tr>
+      <tr><td>7</td><td>Fix re-login undoing a pause</td><td>Keep existing <code>monitoring</code> value in <code>upsert_user</code> unless access was revoked</td></tr>
+      <tr><td>8</td><td><code>MAX_USERS</code> cap + waiting list</td><td>Check in <code>/connect</code>; friendly "pilot is full" page</td></tr>
+      <tr><td>9</td><td>Retry and backoff for Groq and Telegram</td><td>Jittered retry on 429/5xx, honour <code>Retry-After</code>, optional fallback model</td></tr>
+      <tr><td>10</td><td>Health and visibility</td><td><code>/healthz</code> (DB ping and worker heartbeat), JSON logs, Sentry</td></tr>
+      <tr><td>11</td><td>Repeatable builds and CI</td><td>Pin dependencies, GitHub Actions running <code>pytest</code>; add tests for worker, routes, OAuth callback</td></tr>
+      <tr><td>12</td><td>Security headers, key rotation</td><td>HSTS, CSP, <code>MultiFernet</code> for token key rotation</td></tr>
+    </table>
+    <p><b>Exit test:</b> all tests pass, and a manual run shows a deliberately broken email does not stop later emails.</p>
+  </div>
+
+  <h2>5. Phase 2: Deploy and pilot (weeks 2-4)</h2>
+  <div class="card phase p2">
+    <ol>
+      <li><span class="pill me">Claude</span> Write <code>Dockerfile</code> (single Uvicorn worker, proxy headers) and a production <code>.env</code> template.</li>
+      <li><span class="pill me">Claude</span> Draft <code>/privacy</code> and <code>/terms</code> pages (include the Google Limited Use sentence, Groq and Telegram data flow, delete and revoke steps).</li>
+      <li><span class="pill you">You</span> Create the server, point the domain, enable HTTPS.</li>
+      <li><span class="pill you">You</span> <b>Generate fresh secrets</b> (new bot token, Groq key, Google client secret, <code>SECRET_KEY</code>, encryption key) and store them in the host's secret manager. Do not copy the current <code>.env</code>.</li>
+      <li><span class="pill you">You</span> In Google Cloud: set <code>BASE_URL/auth/callback</code> as redirect URI, add privacy and terms links, set app to "In production".</li>
+      <li><span class="pill both">Both</span> Deploy <b>one instance only</b>. Set up nightly encrypted DB backup and test a restore.</li>
+      <li><span class="pill both">Both</span> Uptime monitor and Sentry alerts active.</li>
+      <li><span class="pill you">You</span> Invite 20-90 volunteers with the bot link or QR. Tell them plainly about the "unverified app" screen.</li>
+      <li><span class="pill both">Both</span> Run for 2+ weeks. Log each real placement email against whether an alert arrived.</li>
+    </ol>
+    <p><b>Pilot pass targets:</b> recall ≥ 99% on real placement emails, false alarms &lt; 5%, median delay &lt; 3 minutes, zero duplicates, zero missed critical emails.</p>
+  </div>
+
+  <h2>6. Phase 3: Scale to all ~1,200 students</h2>
+  <div class="card phase p3">
+    <div class="meta">Start the Google review in parallel with the pilot, since it takes the longest.</div>
+    <table>
+      <tr><th>Task</th><th>Detail</th><th>Owner</th></tr>
+      <tr><td>Google OAuth verification</td><td>Privacy policy, demo video, scope justification, then the paid CASA security assessment (4-8 weeks, annual)</td><td><span class="pill you">You</span> with <span class="pill me">Claude</span> prep</td></tr>
+      <tr><td>Postgres + Alembic</td><td>Replace SQLite and add a connection pool and migrations</td><td><span class="pill me">Claude</span></td></tr>
+      <tr><td>Split web and worker</td><td>Two processes; Telegram switched to webhook</td><td><span class="pill me">Claude</span></td></tr>
+      <tr><td>Paid LLM tier</td><td>Higher rate limits, data-processing terms reviewed, queue for LLM calls</td><td><span class="pill you">You</span> / <span class="pill me">Claude</span></td></tr>
+      <tr><td>Load test</td><td>1,200 users polling every 60 s plus a 500-email burst</td><td><span class="pill me">Claude</span></td></tr>
+      <tr><td>Runbook and on-call</td><td>Named owner, incident template, weekly ops report</td><td><span class="pill both">Both</span></td></tr>
+    </table>
+  </div>
+
+  <h2>7. Tech stack at each stage</h2>
+  <table>
+    <tr><th>Layer</th><th>Pilot</th><th>All students</th></tr>
+    <tr><td>Backend</td><td>Python 3.11, FastAPI, Uvicorn (1 worker)</td><td>Same; separate web and worker processes</td></tr>
+    <tr><td>Database</td><td>SQLite on persistent disk</td><td>Postgres + Alembic</td></tr>
+    <tr><td>AI</td><td>Groq <code>openai/gpt-oss-120b</code> (free tier)</td><td>Paid tier or fallback model, with rate-limit queue</td></tr>
+    <tr><td>Messaging</td><td>Telegram long-polling</td><td>Telegram webhook</td></tr>
+    <tr><td>Email</td><td>Gmail API polling every 60 s</td><td>Same, or Gmail push (Pub/Sub) later</td></tr>
+    <tr><td>Hosting</td><td>1 VM or container, Docker, HTTPS</td><td>Same, with managed Postgres</td></tr>
+    <tr><td>Ops</td><td>Sentry, uptime monitor, nightly backup, GitHub Actions CI</td><td>Plus metrics dashboard and alerting</td></tr>
+  </table>
+
+  <h2>8. Go / no-go gates</h2>
+  <div class="card">
+    <pre>GATE                                              OWNER    DONE  DATE
+Secrets rotated, none in repo/zip                 ______   [ ]   ____
+SECRET_KEY + TOKEN_ENCRYPTION_KEY set (prod)      ______   [ ]   ____
+HTTPS live, BASE_URL matches Google redirect URI  ______   [ ]   ____
+Privacy policy + terms published and linked       ______   [ ]   ____
+Delete revokes Google token (tested)              ______   [ ]   ____
+Poison-email handling tested                      ______   [ ]   ____
+Single instance enforced / documented             ______   [ ]   ____
+Backups + restore tested                          ______   [ ]   ____
+Health check + uptime alert + error tracker       ______   [ ]   ____
+MAX_USERS cap in place                            ______   [ ]   ____
+LLM provider terms reviewed (retention/training)  ______   [ ]   ____
+Pilot: >= 2 weeks, 0 missed critical emails       ______   [ ]   ____</pre>
+  </div>
+
+  <h2>9. Biggest risks</h2>
+  <table>
+    <tr><th>Risk</th><th>Impact</th><th>Mitigation</th></tr>
+    <tr><td>Google verification delays</td><td>Cannot go past ~100 users</td><td>Start early, or use Internal if on Workspace</td></tr>
+    <tr><td>Missed placement email</td><td>Student loses an opportunity</td><td>Pilot comparison, "check original" warning, stale-cursor alert</td></tr>
+    <tr><td>Wrong person receives mail summaries</td><td>Privacy breach</td><td>Typed confirmation code between web page and bot</td></tr>
+    <tr><td>Free AI tier rate limits during drives</td><td>Delayed alerts</td><td>Retry/backoff, fallback model, paid tier</td></tr>
+    <tr><td>Running two instances by mistake</td><td>Duplicate alerts, Telegram conflicts</td><td>Document and enforce one instance until the split</td></tr>
+    <tr><td>Leaked secrets</td><td>Account takeover</td><td>Rotate all keys on the server; never ship <code>.env</code></td></tr>
+  </table>
+
+  <h2>10. Next step</h2>
+  <div class="note warn"><b>Start now:</b> you do Phase 0 decisions (especially Workspace Internal vs unverified, and the host), while Claude begins Phase 1 items 1-4, the safest and most valuable code fixes.</div>
+</div>
+</body>
+</html>

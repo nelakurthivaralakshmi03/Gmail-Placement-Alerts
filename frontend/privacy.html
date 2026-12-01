@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Privacy policy · Placement Alerts</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<div class="sky" aria-hidden="true"><div class="orb a"></div><div class="orb b"></div><div class="grain"></div></div>
+<header class="nav"><div class="wrap"><a class="brand" href="/"><span class="logo">✦</span> Placement Alerts</a><a class="btn ghost small" href="/">← Home</a></div></header>
+<main class="wrap doc">
+  <span class="eyebrow">Privacy policy</span>
+  <h1>How we handle your data</h1>
+  <p class="meta">Effective: [DATE] · Contact and grievance email: [YOUR-CONTACT-EMAIL]</p>
+  <div class="draft"><b>Draft for the owner:</b> replace the bracketed items, check every statement matches how you actually run the service, and consider legal advice (for example, India's DPDP Act 2023) before launching publicly.</div>
+
+  <h2>1. Who we are</h2>
+  <p>Placement Alerts is operated by [YOUR NAME OR ORGANISATION] ("we"). You can reach us at [YOUR-CONTACT-EMAIL].</p>
+
+  <h2>2. What we access</h2>
+  <p>With your permission, we read new emails arriving in your Gmail inbox using Google's read-only Gmail permission. We cannot send, reply to, delete or change any email. We do not scan your older emails: reading starts from the moment you connect.</p>
+
+  <h2>3. What we do with it</h2>
+  <p>Each new email's text is sent to an AI service, Groq, which decides whether it is a placement or internship email (exam, interview, shortlist, offer, deadline). If it is, we send a short summary, including the sender and subject, to your Telegram chat. Rejections and unrelated emails are ignored. Email content is processed in memory and is not stored by us.</p>
+
+  <h2>4. What we store</h2>
+  <ul>
+    <li>Your name, mobile number and (optionally) college, entered when you sign up. The number is used to identify your sign-up and to contact you about the service; it is not shown to anyone else and not used for marketing.</li>
+    <li>Your Google email address.</li>
+    <li>An encrypted access token that lets us read new mail (read-only).</li>
+    <li>Your Telegram chat ID.</li>
+    <li>A position marker in your mailbox, and a scrambled (hashed) marker for each processed email to avoid duplicates, deleted after 60 days.</li>
+  </ul>
+  <p>We do not store email subjects, senders, bodies, or the details extracted from them.</p>
+
+  <h2>5. Who receives data</h2>
+  <ul>
+    <li><b>Google</b>: sign-in and Gmail access.</li>
+    <li><b>Groq</b>: email text, for analysis only.</li>
+    <li><b>Telegram</b>: the alert messages, which remain in your chat history under Telegram's own policy.</li>
+    <li><b>Our hosting provider</b>: runs the service and stores the records above.</li>
+  </ul>
+
+  <h2>6. Your choices</h2>
+  <p>You can pause or resume alerts, or delete your data, using the buttons in the Telegram bot. Deleting removes our records and revokes our Google access. You can also remove access yourself at myaccount.google.com/permissions. To ask about your data, write to [YOUR-CONTACT-EMAIL].</p>
+
+  <h2>7. Security</h2>
+  <p>Access tokens are encrypted at rest, connections use HTTPS, and access to the service is limited to the operator. No system is perfectly secure, and we will tell affected users if we learn of a breach.</p>
+
+  <h2>8. Google API Services User Data Policy</h2>
+  <p>Our use and transfer of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
+
+  <h2>9. Retention</h2>
+  <p>Duplicate markers are deleted after 60 days. Account records are kept until you delete them or revoke access.</p>
+
+  <h2>10. Changes</h2>
+  <p>If this policy changes, we will update the date above and, for significant changes, tell you in the bot.</p>
+</main>
+<footer><div class="wrap"><div>© <span id="year"></span> Placement Alerts · Pilot version</div><nav aria-label="Footer"><a href="privacy.html">Privacy policy</a><a href="terms.html">Terms</a></nav></div></footer>
+<script src="config.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Never miss a placement email: setup guide</title>
+<style>
+  :root{--ink:#1f2430;--mute:#5d6577;--line:#e3e7ef;--bg:#f6f8fc;--blue:#1a73e8;--green:#188038;--card:#fff}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink);background:var(--bg);line-height:1.55}
+  .wrap{max-width:760px;margin:0 auto;padding:32px 18px 60px}
+  h1{font-size:30px;margin:0 0 8px}
+  .lead{font-size:18px;color:var(--mute);margin:0 0 26px}
+  .badge{display:inline-block;background:#e6f4ea;color:var(--green);font-weight:600;padding:4px 12px;border-radius:99px;font-size:14px;margin-bottom:14px}
+  .steps{display:grid;gap:16px}
+  .step{display:grid;grid-template-columns:56px 1fr;gap:16px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+  .num{width:44px;height:44px;border-radius:50%;background:var(--blue);color:#fff;font-weight:700;font-size:20px;display:flex;align-items:center;justify-content:center}
+  .step h2{margin:2px 0 4px;font-size:19px}
+  .step p{margin:0 0 12px;color:var(--mute)}
+  /* mock phone screens */
+  .phone{background:#fff;border:2px solid #d5dbe8;border-radius:16px;padding:12px;max-width:330px;font-size:14px}
+  .bubble{background:#eef3fb;border-radius:12px;padding:10px 12px;margin-bottom:8px}
+  .bubble.me{background:#d8ecff;margin-left:50px}
+  .tbtn{display:block;text-align:center;background:var(--blue);color:#fff;border-radius:10px;padding:9px;font-weight:600;margin-top:8px}
+  .tbtn.ghost{background:#fff;color:var(--blue);border:1px solid var(--blue)}
+  .alert{border-left:4px solid var(--green)}
+  .alert b{display:block;margin-bottom:4px}
+  .alert small{color:var(--mute)}
+  .done{margin-top:22px;background:#e6f4ea;border:1px solid #b7e1c1;border-radius:16px;padding:18px;text-align:center;font-size:18px}
+  h3{margin:34px 0 10px;font-size:20px}
+  .faq details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin-bottom:10px}
+  .faq summary{cursor:pointer;font-weight:600}
+  .faq p{color:var(--mute);margin:8px 0 0}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .yes,.no{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+  .yes h4{color:var(--green)}.no h4{color:#c5221f}
+  h4{margin:0 0 6px}
+  ul{margin:0;padding-left:18px;color:var(--mute)}
+  @media(max-width:560px){.grid{grid-template-columns:1fr}.step{grid-template-columns:44px 1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <span class="badge">Takes about 1 minute</span>
+  <h1>Never miss a placement email again</h1>
+  <p class="lead">Get a Telegram message the moment an exam, interview, shortlist, offer or deadline email reaches your Gmail. You do this once, and it works in the background after that.</p>
+
+  <div class="steps">
+    <div class="step">
+      <div class="num">1</div>
+      <div>
+        <h2>Open the bot and tap Start</h2>
+        <p>Open our Telegram bot using the link or QR code from your placement cell. Telegram shows a <b>Start</b> button at the bottom. Just tap it. <b>You never type anything.</b></p>
+        <div class="phone">
+          <span class="tbtn">START</span>
+          <div class="bubble" style="margin-top:10px">Hi! Tap the button to connect your Gmail (read-only). It takes about 20 seconds.
+            <span class="tbtn">Connect Gmail</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="num">2</div>
+      <div>
+        <h2>Tap “Connect Gmail”</h2>
+        <p>Check that the page shows your own Telegram name, then choose <b>Continue with Google</b>.</p>
+        <div class="phone">
+          <b>Connect Gmail</b><br>
+          Alerts will be sent to Telegram account <b>Your Name (@you)</b>.
+          <span class="tbtn">Continue with Google</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="num">3</div>
+      <div>
+        <h2>Allow read-only access</h2>
+        <p>Pick your Google account and tap <b>Allow</b>. We can only <i>read</i> new mail. We can't send, change or delete anything.</p>
+        <div class="phone">
+          <b>Placement Alerts wants to:</b><br>
+          ✔ View your email messages (read-only)
+          <span class="tbtn">Allow</span>
+          <span class="tbtn ghost">Cancel</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="done">✅ <b>That's it.</b> Telegram sends you a confirmation. Nothing else to install, no app to keep open.</div>
+
+  <h3>What an alert looks like</h3>
+  <div class="phone" style="max-width:420px">
+    <div class="bubble alert"><b>Coding assessment — Acme Corp</b>
+      You have been invited to an online coding assessment.<br><br>
+      <b style="display:inline">Date:</b> 12 Dec 2026<br>
+      <b style="display:inline">Time:</b> 10:00 AM IST<br>
+      <b style="display:inline">Deadline:</b> 11 Dec, 6 PM<br>
+      <b style="display:inline">Link:</b> https://…<br>
+      <small>From: careers@acme.com · Subject: Online assessment</small></div>
+  </div>
+
+  <h3>What we do and don't do</h3>
+  <div class="grid">
+    <div class="yes"><h4>We do</h4><ul>
+      <li>Read only <i>new</i> emails, never your old ones</li>
+      <li>Spot placement and internship emails</li>
+      <li>Send you a short summary on Telegram</li>
+      <li>Throw the email text away right after</li>
+    </ul></div>
+    <div class="no"><h4>We never</h4><ul>
+      <li>Keep a copy of your emails</li>
+      <li>Send, delete or change anything in Gmail</li>
+      <li>Notify you about rejections or other mail</li>
+      <li>Share your data with anyone</li>
+    </ul></div>
+  </div>
+
+  <h3>Quick answers</h3>
+  <div class="faq">
+    <details><summary>Google says “this app isn’t verified”. Is that safe?</summary>
+      <p>During the pilot you may see this screen. Ask your placement cell whether it is expected for this service. Only continue if they confirm. Do not continue if the screen shows a different app name.</p></details>
+    <details><summary>Does a person read my email?</summary>
+      <p>No. Emails are checked automatically by an AI model. The text is processed once and not stored. The email text is sent to the AI provider only for that check, and the summary is delivered through Telegram.</p></details>
+    <details><summary>How do I stop it?</summary>
+      <p>Open the bot chat and tap <b>⏸ Pause alerts</b> to pause, or <b>🗑 Delete my data</b> to remove everything. Then also remove the app in your Google Account → Security → Third-party access.</p></details>
+    <details><summary>Will my alerts still be there tomorrow?</summary>
+      <p>Yes. Every alert is a normal Telegram message, so the whole history stays in your chat. Scroll up any day to see earlier alerts, and search them with Telegram's search. Our service does not keep a copy. Telegram holds the chat, so deleting the chat on your side removes them.</p></details>
+    <details><summary>Do I have to type commands?</summary>
+      <p>No. Everything is a button. If you send any message to the bot, it simply shows the buttons again.</p></details>
+    <details><summary>Will I be told about rejections?</summary>
+      <p>No. Only exams, assessments, interviews, shortlists, offers and deadlines.</p></details>
+    <details><summary>The bot didn’t message me back</summary>
+      <p>Send any message (even "hi") and the bot shows the Connect button again. Connect links expire after 10 minutes and work only once.</p></details>
+    <details><summary>Does it work with my college email?</summary>
+      <p>Only if your college allows third-party access on Google accounts. If you see “access blocked”, use a personal Gmail where placement emails also arrive, or ask your college IT.</p></details>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Placement Alerts: how it works for another student</title>
+<style>
+  :root{--ink:#1f2430;--mute:#5d6577;--line:#e3e7ef;--bg:#f6f8fc;--blue:#1a73e8;--green:#188038;--red:#c5221f;--amber:#b06000;--card:#fff;--tg:#2aabee}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink);background:var(--bg);line-height:1.55}
+  .wrap{max-width:900px;margin:0 auto;padding:32px 18px 70px}
+  h1{margin:0 0 6px;font-size:30px}
+  h2{margin:42px 0 12px;font-size:23px}
+  .lead{color:var(--mute);margin:0 0 20px;font-size:17px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+  table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;font-size:14.5px}
+  th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{background:#eef2f9;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute)}
+  tr:last-child td{border-bottom:0}
+  .yes{color:var(--green);font-weight:600}.no{color:var(--red);font-weight:600}
+  .callout{border-left:4px solid var(--blue);background:#eaf2fe;border-radius:8px;padding:12px 16px;margin:14px 0}
+  .callout.warn{border-left-color:var(--amber);background:#fef3e0}
+  .callout.good{border-left-color:var(--green);background:#e6f4ea}
+
+  /* screens */
+  .screens{display:grid;gap:26px}
+  .shot{display:grid;grid-template-columns:44px 1fr;gap:16px;align-items:start}
+  .num{width:38px;height:38px;border-radius:50%;background:var(--blue);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center}
+  .shot h3{margin:4px 0 2px;font-size:18px}
+  .shot p{margin:0 0 10px;color:var(--mute)}
+  .who{display:inline-block;font-size:12px;font-weight:700;border-radius:99px;padding:2px 10px;margin-left:8px;vertical-align:middle}
+  .who.s{background:#e6f4ea;color:var(--green)}.who.g{background:#eef2f9;color:var(--mute)}
+  .screen{max-width:380px;border:2px solid #cfd6e4;border-radius:18px;background:#fff;overflow:hidden;font-size:14px}
+  .bar{padding:9px 14px;font-weight:600;color:#fff;background:var(--tg)}
+  .bar.web{background:#e9edf5;color:#333;font-weight:500;font-size:12px}
+  .bar.g{background:#fff;color:#444;border-bottom:1px solid var(--line)}
+  .body{padding:14px}
+  .msg{background:#eef3fb;border-radius:12px;padding:10px 12px;margin-bottom:8px}
+  .msg.alert{border-left:4px solid var(--green)}
+  .b{display:block;text-align:center;border-radius:9px;padding:9px;font-weight:600;margin-top:8px;color:#fff;background:var(--tg)}
+  .b.blue{background:var(--blue)}.b.out{background:#fff;color:var(--blue);border:1px solid #c9d3e6}.b.red{background:#c5221f}
+  .row{display:flex;gap:8px}.row .b{flex:1}
+  small{color:var(--mute)}
+  .warnbox{background:#fff8e1;border:1px solid #f0d98a;border-radius:8px;padding:8px 10px;font-size:13px;margin-bottom:8px}
+
+  /* flow */
+  .flow{display:grid;gap:10px}
+  .step{display:grid;grid-template-columns:150px 1fr;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;align-items:start}
+  .step b{font-size:14px}
+  .tag{font-size:12px;font-weight:700;border-radius:6px;padding:2px 8px;display:inline-block}
+  .t-s{background:#e6f4ea;color:var(--green)}.t-g{background:#fff1d6;color:var(--amber)}.t-a{background:#e8eefc;color:var(--blue)}
+  @media(max-width:620px){.step{grid-template-columns:1fr}.shot{grid-template-columns:34px 1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>How Placement Alerts works for another student</h1>
+  <p class="lead">What a student sees, what they need to give, and what happens behind the scenes.</p>
+
+  <div class="callout good"><b>Short answer:</b> a student does <b>not</b> submit any keys, tokens or passwords like the owner did. They need only Telegram and their Gmail, and they do three taps. Google handles the sign-in, so the service never sees their password.</div>
+
+  <h2>Owner vs. student: who does what</h2>
+  <table>
+    <tr><th></th><th>You (owner / service admin)</th><th>Another student</th></tr>
+    <tr><td>Create the Telegram bot</td><td class="yes">Once</td><td class="no">Never</td></tr>
+    <tr><td>Create the Google app and keys</td><td class="yes">Once</td><td class="no">Never</td></tr>
+    <tr><td>Get an AI (Groq) key</td><td class="yes">Once</td><td class="no">Never</td></tr>
+    <tr><td>Edit the <code>.env</code> file</td><td class="yes">Once</td><td class="no">Never</td></tr>
+    <tr><td>Run or host the server</td><td class="yes">Keep it running</td><td class="no">Never</td></tr>
+    <tr><td>Open the bot, tap Start</td><td>Same as a student</td><td class="yes">Yes</td></tr>
+    <tr><td>Tap Connect Gmail, sign in with Google, tap Allow</td><td>Same as a student</td><td class="yes">Yes</td></tr>
+    <tr><td>Share a Gmail password</td><td class="no">No</td><td class="no">No, never</td></tr>
+  </table>
+  <p><small>Everything the owner configured belongs to the <i>service</i>. All students share the same bot, Google app and AI key. Each student adds only their own Gmail permission.</small></p>
+
+  <h2>What the student sees, screen by screen</h2>
+  <div class="screens">
+
+    <div class="shot"><div class="num">1</div><div>
+      <h3>Open the bot <span class="who s">Student</span></h3>
+      <p>The student opens the bot from a link or QR code. Telegram shows its own <b>Start</b> button, so there is nothing to type.</p>
+      <div class="screen"><div class="bar">Placement Alerts bot</div>
+        <div class="body"><small>This bot has no messages yet.</small><span class="b" style="margin-top:20px">START</span></div></div>
+    </div></div>
+
+    <div class="shot"><div class="num">2</div><div>
+      <h3>The bot offers one button <span class="who s">Student</span></h3>
+      <div class="screen"><div class="bar">Placement Alerts bot</div>
+        <div class="body"><div class="msg">Hi! Tap the button to connect your Gmail (read-only). It takes about 20 seconds. I'll message you here as soon as a placement or internship email arrives.<br><br><small>I only read new emails to spot placement mail, then discard them.</small></div>
+        <span class="b">Connect Gmail</span></div></div>
+    </div></div>
+
+    <div class="shot"><div class="num">3</div><div>
+      <h3>Confirm it is their Telegram <span class="who s">Student</span></h3>
+      <p>A web page shows which Telegram account will get the alerts. This stops someone from linking a victim's Gmail to their own chat.</p>
+      <div class="screen"><div class="bar web">https://your-service/connect</div>
+        <div class="body"><b style="font-size:18px">Connect Gmail</b><p>Alerts will be sent to Telegram account <b>Asha (@asha)</b>.</p><small>Only continue if that is you.</small>
+        <span class="b blue">Continue with Google</span></div></div>
+    </div></div>
+
+    <div class="shot"><div class="num">4</div><div>
+      <h3>Google's own sign-in and permission screen <span class="who g">Google</span></h3>
+      <p>The student signs in on Google's page. <b>The service never sees their password.</b> They see exactly what is being requested: read-only access to mail.</p>
+      <div class="screen"><div class="bar web">accounts.google.com</div>
+        <div class="body"><div class="warnbox">⚠️ <b>Pilot only:</b> until Google verifies the app, a "Google hasn't verified this app" notice appears. The student chooses <b>Advanced → Continue</b> only if the placement cell has confirmed this is expected.</div>
+        <b>Placement Alerts wants to:</b><br>✔ View your email messages (read-only)
+        <div class="row"><span class="b out">Cancel</span><span class="b blue">Allow</span></div></div></div>
+    </div></div>
+
+    <div class="shot"><div class="num">5</div><div>
+      <h3>Done: confirmation in Telegram <span class="who s">Student</span></h3>
+      <div class="screen"><div class="bar">Placement Alerts bot</div>
+        <div class="body"><div class="msg">✅ All set. <b>asha@gmail.com</b> is connected. You'll get a message here when a placement or internship email arrives.<br><br>Monitoring is <b>on</b>.</div>
+        <span class="b out">⏸ Pause alerts</span><span class="b out">🗑 Delete my data</span></div></div>
+    </div></div>
+
+    <div class="shot"><div class="num">6</div><div>
+      <h3>Later: an alert arrives on its own <span class="who s">Automatic</span></h3>
+      <p>No app to open and no inbox to check. The alert stays in the chat history, so it is still there the next day.</p>
+      <div class="screen"><div class="bar">Placement Alerts bot</div>
+        <div class="body"><div class="msg alert"><b>Coding assessment — Acme Technologies</b><br>You have been shortlisted and must complete an online coding assessment.<br><br>
+          <b>Date:</b> 12 December 2026<br><b>Time:</b> 10:00 AM IST<br><b>Link:</b> https://…<br><br><b>Instructions:</b><br>• Keep a valid photo ID ready<br>• Webcam must stay on<br><br>
+          <small><i>From: careers@acme.com<br>Subject: Online Coding Assessment</i></small></div></div></div>
+    </div></div>
+  </div>
+
+  <h2>What happens behind the scenes</h2>
+  <div class="flow">
+    <div class="step"><div><span class="tag t-s">Student</span><br><b>Taps Start</b></div><div>The bot creates a one-time code tied to that Telegram chat. It expires in 10 minutes and works once.</div></div>
+    <div class="step"><div><span class="tag t-s">Student</span><br><b>Signs in with Google</b></div><div>Google asks for read-only Gmail permission. We receive a permission token, never the password. It is stored encrypted.</div></div>
+    <div class="step"><div><span class="tag t-a">Service</span><br><b>Links the accounts</b></div><div>The code ties this Gmail to this Telegram chat. The service records where the inbox is now, so it only looks at mail that arrives from this moment.</div></div>
+    <div class="step"><div><span class="tag t-a">Service</span><br><b>Checks for new mail every minute</b></div><div>For each connected student, it asks Gmail what is new in the inbox. Promotions, Social, Spam and sent mail are skipped.</div></div>
+    <div class="step"><div><span class="tag t-a">Service</span><br><b>AI reads the email</b></div><div>The text is sent to the AI, which decides whether it is a placement or internship email and pulls out the date, time, link and instructions. It does not guess missing details. Rejections and other mail are dropped.</div></div>
+    <div class="step"><div><span class="tag t-a">Service</span><br><b>Sends the alert</b></div><div>A short summary goes to the student's Telegram. If sending fails, it retries on the next round.</div></div>
+    <div class="step"><div><span class="tag t-a">Service</span><br><b>Forgets the email</b></div><div>The email text is discarded. Only a scrambled duplicate-check marker is kept, so the same email never alerts twice.</div></div>
+  </div>
+
+  <h2>What is kept about each student</h2>
+  <table>
+    <tr><th>Kept</th><th>Never kept</th></tr>
+    <tr><td>Gmail address · encrypted permission token · Telegram chat id · on/off · a scrambled marker per processed email</td>
+        <td>Email text, subjects, senders, extracted dates and links, Google password</td></tr>
+  </table>
+  <p><small>The summary lives in the student's Telegram chat, so Telegram holds that history. The email text is processed by the AI provider during the check and is not stored by this service.</small></p>
+
+  <h2>What a student needs</h2>
+  <ul>
+    <li>A Telegram account (the free app on phone or computer).</li>
+    <li>The Gmail address where placement emails arrive.</li>
+    <li>About one minute.</li>
+  </ul>
+  <div class="callout warn"><b>Who can connect right now:</b> while the Google app is in testing mode, only people the owner adds as <b>test users</b> in Google Cloud Console can connect (up to 100), and their sign-in expires after about 7 days. Ask the owner to add a student's Gmail address before they try. For all students, the app needs Google's verification, or the college's Workspace admin can set it up as an Internal app. Details are in the deployment notes.</div>
+
+  <h2>Stopping and deleting</h2>
+  <div class="card">The student can tap <b>⏸ Pause alerts</b> at any time, or <b>🗑 Delete my data</b> to remove their record. To fully remove Google's permission, they also open <b>Google Account → Security → Third-party access</b> and remove Placement Alerts.</div>
+</div>
+</body>
+</html>

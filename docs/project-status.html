@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Placement Alerts: project status</title>
+<style>
+  :root{--ink:#1f2430;--mute:#5d6577;--line:#e3e7ef;--bg:#f6f8fc;--blue:#1a73e8;--green:#188038;--amber:#b06000;--red:#c5221f;--card:#fff}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink);background:var(--bg);line-height:1.55}
+  .wrap{max-width:920px;margin:0 auto;padding:32px 18px 70px}
+  h1{margin:0 0 6px;font-size:30px}
+  h2{margin:40px 0 12px;font-size:23px}
+  .lead{color:var(--mute);margin:0 0 20px;font-size:17px}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+  .stat .n{font-size:30px;font-weight:700}
+  .stat small{color:var(--mute)}
+  .bar{height:10px;background:#e8edf6;border-radius:99px;overflow:hidden;margin-top:8px}
+  .bar i{display:block;height:100%;background:var(--green)}
+  .bar i.a{background:var(--amber)}
+  table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;font-size:14.5px}
+  th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{background:#eef2f9;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute)}
+  tr:last-child td{border-bottom:0}
+  .pill{display:inline-block;font-size:12px;font-weight:700;border-radius:99px;padding:2px 10px;white-space:nowrap}
+  .done{background:#e6f4ea;color:var(--green)}
+  .todo{background:#fff1d6;color:var(--amber)}
+  .later{background:#eef2f9;color:var(--mute)}
+  .risk{background:#fdecea;color:var(--red)}
+  .note{border-left:4px solid var(--blue);background:#eaf2fe;border-radius:8px;padding:12px 16px;margin:14px 0}
+  .note.warn{border-left-color:var(--amber);background:#fef3e0}
+  code{background:#eef2f9;border-radius:5px;padding:1px 6px;font-size:13px}
+  ol li,ul li{margin:4px 0}
+  @media(max-width:640px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Placement Alerts: project status</h1>
+  <p class="lead">What is built and working, what is not built yet, and what stands between this and real students.</p>
+
+  <div class="grid">
+    <div class="stat"><div class="n">Built</div><small>The core app works on your computer. You confirmed the first alerts arrived in Telegram.</small>
+      <div class="bar"><i style="width:90%"></i></div></div>
+    <div class="stat"><div class="n">Not yet live</div><small>No hosting, no public address, no privacy policy yet. Students cannot reach it.</small>
+      <div class="bar"><i class="a" style="width:25%"></i></div></div>
+    <div class="stat"><div class="n">16 / 16</div><small>Automated tests pass. They cover linking, duplicates, parsing, menus and log safety.</small>
+      <div class="bar"><i style="width:100%"></i></div></div>
+  </div>
+  <p><small>The bars are rough estimates, not measurements: roughly 90% of the pilot-version features are built, and roughly 25% of what is needed to launch to students.</small></p>
+
+  <h2>Completed</h2>
+  <table>
+    <tr><th>Area</th><th>What works</th><th>Status</th></tr>
+    <tr><td>Gmail connection</td><td>Google sign-in with read-only access. The permission token is stored encrypted. Only mail arriving after connecting is read</td><td><span class="pill done">Done</span></td></tr>
+    <tr><td>New mail detection</td><td>Checks every 60 seconds. Skips Promotions, Social, Spam, Drafts and Sent</td><td><span class="pill done">Done</span></td></tr>
+    <tr><td>AI filtering (Groq)</td><td>Decides by meaning whether an email is a placement or internship email. Extracts company, date, time, deadline, links, location and instructions. Never invents missing details. Rejections and other mail are dropped. If unsure, it alerts with a "check the original" warning</td><td><span class="pill done">Done</span></td></tr>
+    <tr><td>Telegram alerts</td><td>Concise summary with sender and subject, sent to that student's own chat. Retries if sending fails. Alerts stay in the chat history</td><td><span class="pill done">Done</span></td></tr>
+    <tr><td>Duplicate protection</td><td>A scrambled marker per email prevents repeat alerts. No email text is stored</td><td><span class="pill done">Done</span></td></tr>
+    <tr><td>Student onboarding</td><td>Tap Start, tap Connect Gmail, tap Allow. A page confirms which Telegram account will receive alerts. Telegram link is verified by a one-time code (single use, 10 minutes)</td><td><span class="pill done">Done</span></td></tr>
+    <tr><td>Tap-only bot menu</td><td>Pause, Resume and Delete my data buttons, with a delete confirmation. No commands to type</td><td><span class="pill done">Done</span></td></tr>
+    <tr><td>Revoked access</td><td>If a student removes Google access, monitoring pauses and the bot tells them</td><td><span class="pill done">Done</span></td></tr>
+    <tr><td>Safety</td><td>Secrets (bot token, Groq key, Google secret) are hidden in logs. Email text is treated as untrusted instructions. Local-test fallback when Telegram refuses localhost buttons</td><td><span class="pill done">Done</span></td></tr>
+    <tr><td>Owner tools</td><td><code>scripts/check_setup.py</code> verifies every setting and sets the bot's description. <code>scripts/try_classifier.py</code> tests the AI on sample emails</td><td><span class="pill done">Done</span></td></tr>
+    <tr><td>Documents</td><td>Student guide, how-it-works for students, setup and testing guide, tech stack and phases, this status page, README</td><td><span class="pill done">Done</span></td></tr>
+  </table>
+
+  <h2>Decisions made</h2>
+  <ul>
+    <li>Scope: placement and internship emails only. Rejections are not sent.</li>
+    <li>Telegram only for now. Gmail only.</li>
+    <li>Only a duplicate marker is stored. No email content.</li>
+    <li>One shared bot for all students. Each student's alerts go to their own private chat. Per-student bots were considered and rejected as more complex with no privacy gain.</li>
+    <li>AI provider: Groq (<code>openai/gpt-oss-120b</code>). Gemini, Ollama and Anthropic code was removed.</li>
+    <li>Pilot approach: publish the Google app "In production" without verification, cap users at about 90 (Google's unverified limit is about 100; confirm current rules).</li>
+  </ul>
+
+  <h2>What is left</h2>
+  <table>
+    <tr><th>Item</th><th>Why it matters</th><th>Status</th></tr>
+    <tr><td>User cap and waiting list (<code>MAX_USERS</code>)</td><td>Keeps the pilot under Google's unverified-app limit and gives a friendly message when full</td><td><span class="pill todo">Not built</span></td></tr>
+    <tr><td>Host the app with a public <code>https://</code> address</td><td>Students' phones cannot reach <code>localhost</code>. Needs an always-running server and a disk that persists</td><td><span class="pill todo">Not done</span></td></tr>
+    <tr><td>Deployment files (Dockerfile, run settings)</td><td>So the app can run on a host</td><td><span class="pill todo">Not built</span></td></tr>
+    <tr><td>Update <code>BASE_URL</code> and Google redirect URI</td><td>The sign-in must return to the live address. Also makes the real Connect Gmail button appear</td><td><span class="pill todo">Waiting on hosting</span></td></tr>
+    <tr><td>Privacy policy and terms pages</td><td>Google requires a privacy policy, and students need to see what happens to their mail</td><td><span class="pill todo">Not built</span></td></tr>
+    <tr><td>Publish the Google app "In production"</td><td>Removes the test-user list and the weekly sign-in expiry. Students will still see the "unverified app" warning</td><td><span class="pill todo">Owner action</span></td></tr>
+    <tr><td>Postgres instead of SQLite</td><td>Safer and faster with many students and several servers</td><td><span class="pill todo">Not built</span></td></tr>
+    <tr><td>AI rate limits and retries</td><td>A free AI tier can refuse requests during busy placement drives. Failed mail retries each minute but there is no backoff or queue</td><td><span class="pill todo">Not built</span></td></tr>
+    <tr><td>Owner monitoring</td><td>Know when the server stops or errors pile up</td><td><span class="pill todo">Not built</span></td></tr>
+    <tr><td>Pilot with 20 to 90 volunteers</td><td>Compare alerts with real inboxes for a placement period to find missed emails and false alarms</td><td><span class="pill todo">Not started</span></td></tr>
+    <tr><td>Reconnect reminder with a one-tap button</td><td>Only the "access revoked" notice exists. Expiry and re-connection could be smoother</td><td><span class="pill todo">Partly built</span></td></tr>
+  </table>
+
+  <h2>Later phases (not planned for the pilot)</h2>
+  <table>
+    <tr><th>Item</th><th>Note</th><th>Status</th></tr>
+    <tr><td>Google verification for everyone</td><td>Gmail read access is restricted: privacy policy, demo video and usually a paid security assessment. Needed past about 100 users, unless the college hosts it as an Internal app</td><td><span class="pill later">Later</span></td></tr>
+    <tr><td>Google Calendar event and day-before reminder</td><td>Needs extra permission and a decision on rescheduled emails</td><td><span class="pill later">Later</span></td></tr>
+    <tr><td>Fake or phishing email warning</td><td>A basic "check the original" flag exists for unusual emails. A full sender check is not built</td><td><span class="pill later">Later</span></td></tr>
+    <tr><td>WhatsApp, Outlook accounts</td><td>Out of scope for version 1</td><td><span class="pill later">Later</span></td></tr>
+  </table>
+
+  <h2>Not yet tested</h2>
+  <div class="note warn">
+    <ul>
+      <li>Everything so far ran on your own computer with your own Gmail. It has not been tried with a second student or on a phone through a public address.</li>
+      <li>Pause and Resume, rejection and promo filtering, and next-day chat history were not reported back to me as checked.</li>
+      <li>Behaviour with hundreds of students at once, or a burst of emails at a placement drive, has not been tried.</li>
+      <li>The Groq model and Telegram, Google and Groq behaviour can change. Re-run <code>scripts/check_setup.py</code> before each launch.</li>
+    </ul>
+  </div>
+
+  <h2>Risks to keep in view</h2>
+  <table>
+    <tr><th>Risk</th><th>Plan</th></tr>
+    <tr><td><span class="pill risk">Privacy</span> Free AI tiers may use or keep prompts</td><td>Check Groq's data terms before real student mail goes through it. Consider a paid plan for the pilot</td></tr>
+    <tr><td><span class="pill risk">Accuracy</span> A missed important email defeats the purpose</td><td>The filter errs towards alerting. Measure misses in the pilot</td></tr>
+    <tr><td><span class="pill risk">Google</span> Unverified app warning and user limit</td><td>Cap users, tell students what to expect, plan verification or college hosting after the pilot</td></tr>
+    <tr><td><span class="pill risk">Trust</span> Reading inboxes is a big ask</td><td>Placement cell endorsement, a clear privacy policy, one-tap pause and delete</td></tr>
+    <tr><td><span class="pill risk">Secrets</span> Keys can leak (the bot token was already exposed once and revoked)</td><td>Keep <code>.env</code> private, rotate any exposed key, store host secrets in the host's settings</td></tr>
+  </table>
+
+  <h2>Suggested next steps, in order</h2>
+  <ol>
+    <li>Build the user cap and waiting list.</li>
+    <li>Add deployment files and the privacy policy page.</li>
+    <li>Choose a host, deploy, and update <code>BASE_URL</code> and the Google redirect URI.</li>
+    <li>Publish the Google app "In production" and run <code>scripts/check_setup.py</code>.</li>
+    <li>Pilot with 20 to 90 volunteers and compare alerts with their inboxes.</li>
+    <li>Then decide: Postgres and rate-limit handling, and Google verification or college hosting for all students.</li>
+  </ol>
+</div>
+</body>
+</html>

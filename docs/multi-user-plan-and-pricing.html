@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Placement Alerts: multi-user plan and pricing</title>
+<style>
+  :root{--ink:#1f2430;--mute:#5d6577;--line:#e3e7ef;--bg:#f6f8fc;--blue:#1a73e8;--green:#188038;--amber:#b06000;--red:#c5221f;--card:#fff;--violet:#7b4fd6}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink);background:var(--bg);line-height:1.55}
+  .wrap{max-width:1000px;margin:0 auto;padding:32px 18px 80px}
+  h1{margin:0 0 6px;font-size:31px}
+  h2{margin:48px 0 12px;font-size:24px;border-bottom:2px solid var(--line);padding-bottom:6px}
+  h3{margin:22px 0 8px;font-size:18px}
+  .lead{color:var(--mute);margin:0 0 20px;font-size:17px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin:14px 0}
+  .step{border-left:6px solid var(--blue)}
+  .s0{border-left-color:var(--red)}.s1{border-left-color:var(--amber)}.s2{border-left-color:var(--green)}.s3{border-left-color:var(--violet)}
+  table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;font-size:14.5px;margin:10px 0}
+  th,td{text-align:left;padding:9px 13px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{background:#eef2f9;font-size:12.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute)}
+  tr:last-child td{border-bottom:0}
+  td.n,th.n{text-align:right;white-space:nowrap}
+  tr.total td{font-weight:700;background:#f1f6ff}
+  .pill{display:inline-block;font-size:12px;font-weight:700;border-radius:99px;padding:2px 10px;white-space:nowrap}
+  .you{background:#e8f0fe;color:var(--blue)}.me{background:#e6f4ea;color:var(--green)}.both{background:#fff1d6;color:var(--amber)}.free{background:#e6f4ea;color:var(--green)}
+  .note{border-left:4px solid var(--blue);background:#eaf2fe;border-radius:8px;padding:12px 16px;margin:14px 0}
+  .note.warn{border-left-color:var(--amber);background:#fef3e0}
+  .note.bad{border-left-color:var(--red);background:#fdecea}
+  code{background:#eef2f9;border-radius:5px;padding:1px 6px;font-size:13px}
+  pre{background:#1f2430;color:#e8ecf5;border-radius:10px;padding:14px 16px;overflow:auto;font-size:13px}
+  ul,ol{margin:6px 0;padding-left:22px}li{margin:4px 0}
+  .flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+  .flow span{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:14px;text-align:center}
+  .flow b{color:var(--mute)}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .plan{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+  .plan .big{font-size:28px;font-weight:700}
+  .plan small{color:var(--mute)}
+  .toc a{color:var(--blue);text-decoration:none}
+  @media(max-width:760px){.grid3{grid-template-columns:1fr}}
+  @media print{body{background:#fff}.card,.plan,table{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>Placement Alerts: plan for many students, with pricing</h1>
+<p class="lead">How to turn the single-user app into a service where any student visits the website, registers, and gets their own placement alerts. Includes a step-by-step plan, the technical changes needed for many users, and monthly and annual costs. Written 2026-11-26.</p>
+
+<div class="note warn"><b>Read this about prices.</b> Every price below is an <b>estimate</b> from my general knowledge of each provider's public pricing, not a live quote. Plans and rates change. Before paying for anything, open the provider's pricing page and confirm. Rupee figures use an assumed rate of <b>₹88 per US$1</b>; adjust for the day's rate. Costs per student depend heavily on how many emails each student receives (assumed in section 8).</div>
+
+<div class="card toc"><b>Contents</b>
+<ol>
+<li><a href="#overview">What "many students" means</a></li>
+<li><a href="#journey">The student journey on the website</a></li>
+<li><a href="#arch">What must change for many users</a></li>
+<li><a href="#steps">Step-by-step action plan</a></li>
+<li><a href="#stack">Tech stack and services</a></li>
+<li><a href="#google">The Google limit (the biggest blocker)</a></li>
+<li><a href="#assump">Pricing assumptions</a></li>
+<li><a href="#price">Cost: pilot, 300 students, 1,200 students</a></li>
+<li><a href="#annual">Monthly vs annual comparison</a></li>
+<li><a href="#funding">Who pays, and break-even</a></li>
+<li><a href="#legal">Legal and trust items</a></li>
+<li><a href="#ops">Running it day to day</a></li>
+<li><a href="#risks">Risks and checklist</a></li>
+</ol></div>
+
+<h2 id="overview">1. What "many students" means</h2>
+<p>Today the app works for one person (you). The goal is a public website where <b>any</b> student can sign themselves up, with no manual work from you per student. Each student's data stays separate: their own Gmail token, their own Telegram chat, their own alerts.</p>
+<p>Good news: the existing design is already per-user. The database has one row per student, each with an encrypted token, a Telegram chat id and a Gmail cursor, and the worker loops over all users. What is missing is everything <i>around</i> that: hosting, limits, safety, legal pages, monitoring and scale.</p>
+<div class="grid3">
+  <div class="plan"><b>Stage A: Pilot</b><div class="big">up to 90</div><small>Google "unverified" app. No security audit needed. Start here.</small></div>
+  <div class="plan"><b>Stage B: Growth</b><div class="big">~300</div><small>Needs Google verification and a security assessment (over ~100 users).</small></div>
+  <div class="plan"><b>Stage C: Full</b><div class="big">~1,200</div><small>Postgres, separate worker, paid AI tier, monitoring.</small></div>
+</div>
+
+<h2 id="journey">2. The student journey on the website</h2>
+<div class="flow">
+  <span>1. Opens website<br><small>reads what we do, privacy</small></span><b>→</b>
+  <span>2. Taps Start in Telegram bot<br><small>bot knows their chat</small></span><b>→</b>
+  <span>3. Connect Gmail<br><small>Google consent, read-only</small></span><b>→</b>
+  <span>4. Confirmation code<br><small>proves same person</small></span><b>→</b>
+  <span>5. Monitoring starts<br><small>only new mail</small></span><b>→</b>
+  <span>6. Alerts in Telegram<br><small>pause / delete anytime</small></span>
+</div>
+<table>
+<tr><th>Step</th><th>What the student sees</th><th>What happens behind it</th></tr>
+<tr><td>1</td><td>Home page: what it does, what it reads, privacy and terms links, user-count status</td><td>Public page. If the user cap is reached, shows a waiting-list message</td></tr>
+<tr><td>2</td><td>Opens the bot, taps Start</td><td>Bot records their Telegram chat id</td></tr>
+<tr><td>3</td><td>Taps Connect Gmail, then Allow on Google's screen</td><td>Refresh token stored <b>encrypted</b>. Gmail cursor set to "now" so old mail is not replayed</td></tr>
+<tr><td>4</td><td>Types a short code from the web page into the bot</td><td>Stops someone linking a victim's Gmail to the attacker's Telegram</td></tr>
+<tr><td>5</td><td>Bot says monitoring is on</td><td>User row marked active; worker includes them in the next cycle</td></tr>
+<tr><td>6</td><td>Alert for each placement/internship email; menu buttons for Pause, Resume, Delete</td><td>Delete revokes the Google token and removes the row</td></tr>
+</table>
+
+<h2 id="arch">3. What must change for many users</h2>
+<table>
+<tr><th>Area</th><th>Today (1 user)</th><th>Needed for many users</th><th>Stage</th></tr>
+<tr><td>Hosting</td><td>Your laptop</td><td>Always-on server with HTTPS and a stable address. <b>Not Vercel</b> in its current design (needs background worker + disk)</td><td>A</td></tr>
+<tr><td>Database</td><td>SQLite file, one global lock</td><td>SQLite on a persistent disk is OK to ~90 users. Move to Postgres before ~300</td><td>A then B</td></tr>
+<tr><td>User cap</td><td>None</td><td><code>MAX_USERS</code> setting and friendly "full" page, so you never exceed Google's unverified limit</td><td>A</td></tr>
+<tr><td>Fairness / failures</td><td>One bad email can block that student's inbox</td><td>Per-email error handling, retry counter, then skip with a notice</td><td>A</td></tr>
+<tr><td>Rate limits</td><td>Free AI tier, no backoff</td><td>Retry with jitter, honour <code>Retry-After</code>, fallback model, paid tier, a queue so a placement-drive burst does not drop mail</td><td>A to C</td></tr>
+<tr><td>Processes</td><td>Worker thread inside the web process</td><td>Run exactly one instance for the pilot. Later: separate <b>web</b> and <b>worker</b>, Telegram webhook</td><td>A to C</td></tr>
+<tr><td>Security</td><td>Default secret key allowed, no CSRF, delete does not revoke token</td><td>Fix all P0 items (see roadmap file)</td><td>A</td></tr>
+<tr><td>Cost control</td><td>Every inbox email goes to the AI</td><td>Cheap pre-filter (skip obvious newsletters/no-reply bulk mail) to cut AI cost 50-70%. Must be tested so it never drops a real placement email</td><td>B</td></tr>
+<tr><td>Visibility</td><td>Console logs</td><td><code>/healthz</code>, JSON logs, error tracker, uptime alerts, weekly report</td><td>A</td></tr>
+<tr><td>Backups</td><td>None</td><td>Nightly encrypted DB backup and a tested restore</td><td>A</td></tr>
+</table>
+
+<h3>Capacity check for 1,200 students</h3>
+<ul>
+<li><b>Gmail API:</b> 1,200 polls a minute is about 20 requests a second. This is well inside Gmail's limits, and the Gmail API itself is free.</li>
+<li><b>AI calls:</b> the real constraint. A burst of several hundred emails at once (a company mails a whole batch) needs a queue plus a paid tier with higher rate limits.</li>
+<li><b>Telegram:</b> free; about 30 messages a second overall is the normal limit, so alerts must be paced during bursts.</li>
+</ul>
+
+<h2 id="steps">4. Step-by-step action plan</h2>
+
+<div class="card step s0">
+<h3>Step 0: Decisions (days 1-3)</h3>
+<ol>
+<li><span class="pill you">You</span> Pick Stage A (pilot up to 90) as the first target.</li>
+<li><span class="pill you">You</span> Choose the Google route: <b>External app, "In production", unverified</b> for the pilot (no college Workspace needed).</li>
+<li><span class="pill you">You</span> Choose a host that keeps a process running with a disk: Render, Railway or Fly.io. (Vercel is not suitable yet.)</li>
+<li><span class="pill you">You</span> Create a dedicated contact email for support and privacy requests.</li>
+<li><span class="pill you">You</span> Decide the product name and whether the service is free to students.</li>
+</ol>
+</div>
+
+<div class="card step s1">
+<h3>Step 1: Make the code safe for strangers (week 1)</h3>
+<ol>
+<li><span class="pill me">Claude</span> Refuse to start with a weak <code>SECRET_KEY</code> in production.</li>
+<li><span class="pill me">Claude</span> Poison-email handling: retry counter, then skip so one bad email never blocks a student.</li>
+<li><span class="pill me">Claude</span> Notify the student if Gmail history was lost ("check your inbox since &lt;date&gt;").</li>
+<li><span class="pill me">Claude</span> Revoke the Google token on delete.</li>
+<li><span class="pill me">Claude</span> Typed confirmation code between web page and bot (anti-phishing).</li>
+<li><span class="pill me">Claude</span> CSRF tokens on POST forms; fix re-login undoing a pause.</li>
+<li><span class="pill me">Claude</span> <code>MAX_USERS</code> cap with waiting-list page.</li>
+<li><span class="pill me">Claude</span> Retry/backoff for Groq and Telegram; <code>/healthz</code>; Sentry; pinned dependencies; CI; extra tests.</li>
+</ol>
+<p><b>Done when:</b> tests pass and a deliberately broken email does not stop later emails.</p>
+</div>
+
+<div class="card step s1">
+<h3>Step 2: Public pages and legal text (week 1-2)</h3>
+<ol>
+<li><span class="pill me">Claude</span> Build <code>/privacy</code> and <code>/terms</code> pages and a proper landing page (what it reads, what it stores, who receives data, how to delete).</li>
+<li><span class="pill you">You</span> Fill in your name/contact as data controller and read the pages before publishing.</li>
+</ol>
+</div>
+
+<div class="card step s2">
+<h3>Step 3: Deploy the pilot (week 2)</h3>
+<ol>
+<li><span class="pill me">Claude</span> Write the Dockerfile (one Uvicorn worker) and a production <code>.env</code> template.</li>
+<li><span class="pill you">You</span> Create the host service with a persistent disk; note the https address it gives you.</li>
+<li><span class="pill you">You</span> Generate <b>new</b> secrets (new bot token, Groq key, Google secret, <code>SECRET_KEY</code>, encryption key) and paste them into the host's secret settings. Do not upload your current <code>.env</code>.</li>
+<li><span class="pill you">You</span> In Google Cloud: add <code>https://YOUR-HOST/auth/callback</code> as redirect URI, add privacy and terms links, set the app to "In production".</li>
+<li><span class="pill you">You</span> Set <code>BASE_URL</code> to the live address and set <code>MAX_USERS=90</code>.</li>
+<li><span class="pill both">Both</span> Set up nightly encrypted backup, an uptime monitor and Sentry; test a restore.</li>
+<li><span class="pill both">Both</span> Test with your own account and two friends before opening it up.</li>
+</ol>
+<p><b>Done when:</b> a new person can register on the live site with no help from you and receive a real alert.</p>
+</div>
+
+<div class="card step s2">
+<h3>Step 4: Open the pilot (weeks 3-6)</h3>
+<ol>
+<li><span class="pill you">You</span> Invite 20, then up to 90 students (share the bot link or a QR code in class groups).</li>
+<li><span class="pill you">You</span> Tell them plainly: Google will show an "unverified app" screen; their email text is processed by the AI provider; alerts go to Telegram.</li>
+<li><span class="pill both">Both</span> For at least two weeks compare each volunteer's real placement emails with the alerts received (sheet in the production plan).</li>
+<li><span class="pill me">Claude</span> Fix whatever the pilot finds.</li>
+</ol>
+<p><b>Pass targets:</b> 99% or more of real placement emails alerted, under 5% false alarms, median delay under 3 minutes, no duplicates.</p>
+</div>
+
+<div class="card step s3">
+<h3>Step 5: Grow past 100 students (start while the pilot runs)</h3>
+<ol>
+<li><span class="pill you">You</span> Buy a domain (about $12 a year) and put the site on it; Google's verification wants a domain you own.</li>
+<li><span class="pill you">You</span> Submit Google OAuth verification: privacy policy, demo video, justification for the read-only Gmail scope.</li>
+<li><span class="pill you">You</span> Complete the paid third-party security assessment (CASA) that Google requires for restricted scopes. Allow 4-8 weeks. Alternatives: partner with a college whose Workspace admin can register the app as Internal, or move to a forwarding-based design (see section 6).</li>
+<li><span class="pill me">Claude</span> Migrate to Postgres with Alembic migrations.</li>
+<li><span class="pill me">Claude</span> Split web and worker, switch Telegram to webhook, add the AI queue and the cheap pre-filter.</li>
+<li><span class="pill you">You</span> Move the AI provider to a paid tier and review its data-retention terms.</li>
+<li><span class="pill me">Claude</span> Load test: 1,200 users polling every 60 seconds plus a burst of 500 emails.</li>
+</ol>
+</div>
+
+<div class="card step s3">
+<h3>Step 6: Launch to all students and operate</h3>
+<ol>
+<li><span class="pill you">You</span> Announce through the placement cell or class groups; raise <code>MAX_USERS</code> in stages (300, 600, 1,200) and watch error rates at each stage.</li>
+<li><span class="pill both">Both</span> Weekly report: active users, emails scanned, alerts sent, errors, missed-email reports, delay.</li>
+<li><span class="pill you">You</span> Answer support and deletion requests within your stated time.</li>
+</ol>
+</div>
+
+<h2 id="stack">5. Tech stack and services</h2>
+<table>
+<tr><th>Layer</th><th>Stage A (≤90)</th><th>Stage B/C (300-1,200)</th></tr>
+<tr><td>Website + API</td><td>Python 3.11, FastAPI, Uvicorn (1 worker)</td><td>Same; web and worker as two services</td></tr>
+<tr><td>Database</td><td>SQLite on persistent disk</td><td>Managed Postgres + Alembic</td></tr>
+<tr><td>AI</td><td>Groq, <code>openai/gpt-oss-120b</code></td><td>Groq paid tier (+ fallback model), queue, pre-filter</td></tr>
+<tr><td>Email source</td><td>Gmail API, polling every 60 s, read-only</td><td>Same; Gmail push (Pub/Sub) optional later</td></tr>
+<tr><td>Messaging</td><td>Telegram Bot API, long polling</td><td>Telegram webhook</td></tr>
+<tr><td>Hosting</td><td>Render / Railway / Fly, Docker, HTTPS</td><td>Same, larger instances</td></tr>
+<tr><td>Encryption</td><td>Fernet for tokens</td><td>MultiFernet for key rotation</td></tr>
+<tr><td>Monitoring</td><td>UptimeRobot (free), Sentry (free)</td><td>Sentry paid, metrics, alerting</td></tr>
+<tr><td>CI / tests</td><td>pytest, GitHub Actions</td><td>Plus load tests</td></tr>
+</table>
+
+<h2 id="google">6. The Google limit (the biggest blocker)</h2>
+<div class="note bad"><b>Gmail read access is a "restricted scope".</b> An unverified app can have about 100 users. Beyond that Google requires verification plus an annual paid third-party security assessment. This is the single largest cost and delay between the pilot and all 1,200 students.</div>
+<table>
+<tr><th>Option</th><th>Works for</th><th>Cost</th><th>Trade-off</th></tr>
+<tr><td>A. Unverified, In production</td><td>Up to ~90-100 users</td><td>$0</td><td>Students see an "unverified app" warning</td></tr>
+<tr><td>B. Verified public app</td><td>Unlimited students</td><td>Security assessment, roughly $500-$4,500 a year (get quotes)</td><td>4-8 weeks, yearly renewal, needs your own domain</td></tr>
+<tr><td>C. College Workspace "Internal" app</td><td>All students with college Google accounts</td><td>$0 for verification</td><td>Needs a college admin to agree; personal Gmail not covered</td></tr>
+<tr><td>D. Forwarding-based design</td><td>Anyone with Gmail</td><td>$0 for Google review; small extra code and an inbound mail service</td><td>Student sets a Gmail forwarding filter and confirms it; no Gmail permission requested. Different architecture; I would need to rebuild the intake</td></tr>
+</table>
+<p><b>Recommendation:</b> run Option A as the pilot. If it works, take the results to a placement cell and aim for Option C. If that is not possible, budget for Option B.</p>
+
+<h2 id="assump">7. Pricing assumptions</h2>
+<table>
+<tr><th>Item</th><th>Assumption used below</th></tr>
+<tr><td>Exchange rate</td><td>₹88 = US$1</td></tr>
+<tr><td>Inbox emails per student per day (after Promotions/Social/Spam skipped)</td><td>15</td></tr>
+<tr><td>Tokens per AI call</td><td>about 1,300 in (prompt plus email body, body capped at 8,000 characters) and 150 out</td></tr>
+<tr><td>AI price (Groq <code>gpt-oss-120b</code>)</td><td>about $0.15 per million input tokens, $0.60 per million output tokens (verify; free tier is rate-limited and not for 1,200 users)</td></tr>
+<tr><td>Hosting (Render-style)</td><td>$7 a month small instance, $25 a month standard; disk about $1 a month for a few GB</td></tr>
+<tr><td>Postgres (managed)</td><td>about $7 a month small, about $20 a month larger</td></tr>
+<tr><td>Domain</td><td>about $12 a year (about $1 a month)</td></tr>
+<tr><td>Sentry</td><td>free plan for pilot; about $26 a month team plan at scale</td></tr>
+<tr><td>Uptime monitor</td><td>free plan</td></tr>
+<tr><td>Backup storage</td><td>$1-3 a month</td></tr>
+<tr><td>Security assessment (CASA)</td><td>placeholder $1,500 a year (real range wide; get quotes)</td></tr>
+<tr><td>Free services</td><td>Telegram Bot API, Gmail API, Google Cloud OAuth, GitHub (basic), support email</td></tr>
+</table>
+
+<h2 id="price">8. Cost: pilot, 300 students, 1,200 students</h2>
+
+<h3>Stage A: Pilot, up to 90 students</h3>
+<table>
+<tr><th>Service</th><th class="n">Monthly (US$)</th><th class="n">Annual (US$)</th><th>Note</th></tr>
+<tr><td>Hosting (1 small instance + disk)</td><td class="n">8.00</td><td class="n">96.00</td><td>Persistent disk required</td></tr>
+<tr><td>Database</td><td class="n">0.00</td><td class="n">0.00</td><td>SQLite on the disk</td></tr>
+<tr><td>Domain (optional; free host address also works)</td><td class="n">1.00</td><td class="n">12.00</td><td>Billed yearly</td></tr>
+<tr><td>AI (Groq paid): ~40,500 emails a month</td><td class="n">11.50</td><td class="n">138.00</td><td>~53M in + ~6M out tokens</td></tr>
+<tr><td>Backup storage</td><td class="n">1.00</td><td class="n">12.00</td><td></td></tr>
+<tr><td>Sentry, uptime monitor, Telegram, Gmail API</td><td class="n">0.00</td><td class="n">0.00</td><td><span class="pill free">free</span></td></tr>
+<tr><td>Google verification / security assessment</td><td class="n">0.00</td><td class="n">0.00</td><td>Not needed under ~100 users</td></tr>
+<tr class="total"><td>Total (US$)</td><td class="n">21.50</td><td class="n">258.00</td><td>≈ $0.24 per student per month</td></tr>
+<tr class="total"><td>Total (₹ at 88)</td><td class="n">₹1,892</td><td class="n">₹22,704</td><td>≈ ₹21 per student per month</td></tr>
+</table>
+
+<h3>Stage B: Growth, about 300 students</h3>
+<table>
+<tr><th>Service</th><th class="n">Monthly (US$)</th><th class="n">Annual (US$)</th><th>Note</th></tr>
+<tr><td>Hosting: web ($7) + worker ($7)</td><td class="n">14.00</td><td class="n">168.00</td><td>Two services after the split</td></tr>
+<tr><td>Managed Postgres (small)</td><td class="n">7.00</td><td class="n">84.00</td><td></td></tr>
+<tr><td>Domain</td><td class="n">1.00</td><td class="n">12.00</td><td>Required for Google verification</td></tr>
+<tr><td>AI: ~135,000 emails a month</td><td class="n">38.50</td><td class="n">462.00</td><td>~175M in + ~20M out tokens</td></tr>
+<tr><td>Backup storage</td><td class="n">2.00</td><td class="n">24.00</td><td></td></tr>
+<tr><td>Sentry, uptime monitor, Telegram, Gmail API</td><td class="n">0.00</td><td class="n">0.00</td><td><span class="pill free">free</span></td></tr>
+<tr><td>Google security assessment (CASA) placeholder</td><td class="n">125.00</td><td class="n">1,500.00</td><td>Yearly, wide real range</td></tr>
+<tr class="total"><td>Total with assessment (US$)</td><td class="n">187.50</td><td class="n">2,250.00</td><td>≈ $0.63 per student per month</td></tr>
+<tr class="total"><td>Total with assessment (₹ at 88)</td><td class="n">₹16,500</td><td class="n">₹198,000</td><td>≈ ₹55 per student per month</td></tr>
+<tr><td><b>Without assessment</b> (college Internal route)</td><td class="n">62.50</td><td class="n">750.00</td><td>₹5,500 a month, ₹66,000 a year</td></tr>
+</table>
+
+<h3>Stage C: Full launch, about 1,200 students</h3>
+<table>
+<tr><th>Service</th><th class="n">Monthly (US$)</th><th class="n">Annual (US$)</th><th>Note</th></tr>
+<tr><td>Hosting: web ($25) + worker ($25)</td><td class="n">50.00</td><td class="n">600.00</td><td>Larger instances</td></tr>
+<tr><td>Managed Postgres (larger)</td><td class="n">20.00</td><td class="n">240.00</td><td></td></tr>
+<tr><td>Domain</td><td class="n">1.00</td><td class="n">12.00</td><td></td></tr>
+<tr><td>AI: ~540,000 emails a month, no pre-filter</td><td class="n">154.00</td><td class="n">1,848.00</td><td>~702M in + ~81M out tokens</td></tr>
+<tr><td>Sentry (team plan)</td><td class="n">26.00</td><td class="n">312.00</td><td></td></tr>
+<tr><td>Backup storage</td><td class="n">3.00</td><td class="n">36.00</td><td></td></tr>
+<tr><td>Uptime monitor, Telegram, Gmail API</td><td class="n">0.00</td><td class="n">0.00</td><td><span class="pill free">free</span></td></tr>
+<tr><td>Google security assessment (CASA) placeholder</td><td class="n">125.00</td><td class="n">1,500.00</td><td>Yearly</td></tr>
+<tr class="total"><td>Total with assessment (US$)</td><td class="n">379.00</td><td class="n">4,548.00</td><td>≈ $0.32 per student per month</td></tr>
+<tr class="total"><td>Total with assessment (₹ at 88)</td><td class="n">₹33,352</td><td class="n">₹400,224</td><td>≈ ₹28 per student per month</td></tr>
+<tr><td><b>Without assessment</b> (college Internal route)</td><td class="n">254.00</td><td class="n">3,048.00</td><td>₹22,352 a month, ₹268,224 a year</td></tr>
+<tr><td><b>With AI pre-filter</b> (cuts AI cost ~60%, assessment included)</td><td class="n">~287</td><td class="n">~3,444</td><td>AI falls to about $62 a month. ≈ ₹25,256 a month, ₹303,072 a year</td></tr>
+</table>
+
+<div class="note"><b>The biggest cost lever is the AI bill, not the servers.</b> At 1,200 students the AI is about 40% of the total. A tested pre-filter that skips obvious bulk mail is the best saving. Also, hosting plans are normally billed monthly with no annual discount, so annual here is simply monthly × 12. Only the domain and the security assessment are yearly charges.</div>
+
+<h2 id="annual">9. Monthly vs annual comparison</h2>
+<table>
+<tr><th>Stage</th><th class="n">Monthly US$</th><th class="n">Annual US$</th><th class="n">Monthly ₹</th><th class="n">Annual ₹</th><th class="n">Per student / month</th></tr>
+<tr><td>A: Pilot (90)</td><td class="n">21.50</td><td class="n">258</td><td class="n">1,892</td><td class="n">22,704</td><td class="n">₹21</td></tr>
+<tr><td>B: Growth (300), with assessment</td><td class="n">187.50</td><td class="n">2,250</td><td class="n">16,500</td><td class="n">198,000</td><td class="n">₹55</td></tr>
+<tr><td>B: Growth (300), college Internal</td><td class="n">62.50</td><td class="n">750</td><td class="n">5,500</td><td class="n">66,000</td><td class="n">₹18</td></tr>
+<tr><td>C: Full (1,200), with assessment</td><td class="n">379</td><td class="n">4,548</td><td class="n">33,352</td><td class="n">400,224</td><td class="n">₹28</td></tr>
+<tr><td>C: Full (1,200), college Internal</td><td class="n">254</td><td class="n">3,048</td><td class="n">22,352</td><td class="n">268,224</td><td class="n">₹19</td></tr>
+<tr><td>C: Full (1,200), assessment + pre-filter</td><td class="n">~287</td><td class="n">~3,444</td><td class="n">~25,256</td><td class="n">~303,072</td><td class="n">₹21</td></tr>
+</table>
+<p><b>Cash you need up front for the first year</b> (pilot only): about $258 (₹22,704), or about $90 (₹7,900) if you skip the domain and watch the AI spend. For Stage C with the assessment, plan for about $4,548 (₹400,224) a year, and remember the assessment is paid in one lump, not monthly.</p>
+
+<h2 id="funding">10. Who pays, and break-even</h2>
+<table>
+<tr><th>Model</th><th>How it works</th><th>Break-even</th></tr>
+<tr><td>Free for students, you pay</td><td>Fine for the pilot (about ₹1,900 a month)</td><td>Not sustainable at 1,200 students</td></tr>
+<tr><td>College or placement cell sponsors</td><td>They pay the yearly total and may also cover Google Workspace Internal</td><td>Present the pilot results and cost per student</td></tr>
+<tr><td>Small fee per student</td><td>Around ₹30 a month, or about ₹360 a year</td><td>At ₹30 a month, 1,200 students gives ₹36,000 a month, above the ₹33,352 cost</td></tr>
+<tr><td>Fee per placement season</td><td>One payment for the season (e.g. ₹150-250)</td><td>Needs a payment gateway (extra work and fees of about 2% plus)</td></tr>
+</table>
+<p>Payments are not built into the app. If you charge, add a payment provider and account for its fees.</p>
+
+<h2 id="legal">11. Legal and trust items</h2>
+<ul>
+<li><b>Privacy policy and terms</b> on the website and linked on Google's consent screen (required).</li>
+<li><b>Google API Services User Data Policy "Limited Use"</b> statement in the privacy policy.</li>
+<li><b>India's DPDP Act 2023</b> (if students are in India): clear notice, consent, ability to withdraw, a grievance contact. Take advice if you charge fees or process data for minors.</li>
+<li><b>Name every recipient of data:</b> Google, the AI provider, Telegram, the host.</li>
+<li><b>Be explicit</b> that email text goes to the AI provider and the summary goes through Telegram.</li>
+<li><b>Deletion:</b> removes your records and revokes Google access; the student can also revoke at myaccount.google.com/permissions.</li>
+</ul>
+
+<h2 id="ops">12. Running it day to day</h2>
+<table>
+<tr><th>When</th><th>Task</th></tr>
+<tr><td>Daily (automatic)</td><td>Uptime monitor and Sentry alert you; nightly backup runs</td></tr>
+<tr><td>Weekly</td><td>Review report: active, new, deleted, revoked users, alerts sent, errors, missed-email reports, delays</td></tr>
+<tr><td>Placement season peaks</td><td>Watch AI rate-limit errors and Telegram delays; raise limits before big drives</td></tr>
+<tr><td>Monthly</td><td>Check bills against this page; test a backup restore</td></tr>
+<tr><td>Yearly</td><td>Renew domain and the security assessment; rotate keys</td></tr>
+<tr><td>On incident</td><td>Pause the worker if needed, notify students on Telegram, write a short incident note</td></tr>
+</table>
+
+<h2 id="risks">13. Risks and final checklist</h2>
+<table>
+<tr><th>Risk</th><th>Mitigation</th></tr>
+<tr><td>Missed placement email</td><td>Pilot comparison, "check the original" warning, stale-cursor notice</td></tr>
+<tr><td>AI bill grows faster than expected</td><td>Spend cap on the provider account, pre-filter, weekly review</td></tr>
+<tr><td>Google verification delay or cost</td><td>Start early; keep the Internal and forwarding options open</td></tr>
+<tr><td>Account takeover through a leaked key</td><td>Fresh secrets on the server, never ship <code>.env</code>, rotate yearly</td></tr>
+<tr><td>Wrong person receives summaries</td><td>Typed confirmation code step</td></tr>
+<tr><td>Single server fails</td><td>Backups, uptime alert, documented restore; accept short downtime in the pilot</td></tr>
+</table>
+<pre>BEFORE OPENING TO STUDENTS
+[ ] P0 code fixes done and tests pass
+[ ] Fresh secrets on the host; none in any zip or repo
+[ ] HTTPS live; BASE_URL equals the Google redirect URI
+[ ] Privacy and terms pages published and linked on Google consent screen
+[ ] MAX_USERS set (90 for the unverified pilot)
+[ ] Delete revokes the Google token (tested)
+[ ] One instance only; backups and restore tested
+[ ] Uptime monitor and Sentry alerts reach you
+[ ] AI provider spend limit set
+[ ] 2-week pilot: 0 missed critical emails before raising the cap</pre>
+
+</div>
+</body>
+</html>

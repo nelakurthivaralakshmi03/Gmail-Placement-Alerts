@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Placement Alerts: tech stack and phases</title>
+<style>
+  :root{--ink:#1f2430;--mute:#5d6577;--line:#e3e7ef;--bg:#f6f8fc;--blue:#1a73e8;--green:#188038;--amber:#b06000;--card:#fff}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink);background:var(--bg);line-height:1.55}
+  .wrap{max-width:900px;margin:0 auto;padding:32px 18px 60px}
+  h1{margin:0 0 6px;font-size:30px}
+  h2{margin:38px 0 12px;font-size:22px}
+  .lead{color:var(--mute);margin:0 0 20px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+  .flow{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px}
+  .node{flex:1 1 130px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px}
+  .node b{display:block;margin-bottom:2px}
+  .node span{color:var(--mute);font-size:13px}
+  .arrow{align-self:center;color:var(--mute);font-weight:700}
+  table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;font-size:14.5px}
+  th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{background:#eef2f9;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute)}
+  tr:last-child td{border-bottom:0}
+  .phase{display:grid;grid-template-columns:96px 1fr;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:12px}
+  .tag{font-weight:700;font-size:13px;border-radius:99px;padding:4px 10px;text-align:center;height:fit-content}
+  .done{background:#e6f4ea;color:var(--green)}
+  .next{background:#fef3e0;color:var(--amber)}
+  .later{background:#eef2f9;color:var(--mute)}
+  .phase h3{margin:0 0 4px;font-size:17px}
+  .phase ul{margin:6px 0 0;padding-left:18px;color:var(--mute)}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  ul.plain{margin:6px 0 0;padding-left:18px;color:var(--mute)}
+  code{background:#eef2f9;border-radius:5px;padding:1px 6px;font-size:13px}
+  @media(max-width:640px){.two{grid-template-columns:1fr}.phase{grid-template-columns:1fr}.arrow{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Placement Alerts: tech stack and phases</h1>
+  <p class="lead">Gmail → AI check → Telegram. The service reads new placement emails, sends a short summary, and keeps no email content.</p>
+
+  <h2>How it flows</h2>
+  <div class="flow">
+    <div class="node"><b>1. Student</b><span>Presses Start in the Telegram bot</span></div><div class="arrow">→</div>
+    <div class="node"><b>2. Connect</b><span>Google sign-in, read-only Gmail</span></div><div class="arrow">→</div>
+    <div class="node"><b>3. Monitor</b><span>Worker polls for new inbox mail every 60 s</span></div><div class="arrow">→</div>
+    <div class="node"><b>4. Analyse</b><span>Groq model classifies and extracts</span></div><div class="arrow">→</div>
+    <div class="node"><b>5. Notify</b><span>Telegram summary, then email text is discarded</span></div>
+  </div>
+
+  <h2>Tech stack</h2>
+  <table>
+    <tr><th>Part</th><th>Choice</th><th>Why</th></tr>
+    <tr><td>Backend</td><td>Python 3.11 + FastAPI, Uvicorn</td><td>Small, fast to build, good Google libraries</td></tr>
+    <tr><td>Email access</td><td>Gmail API, OAuth 2.0 (<code>gmail.readonly</code>)</td><td>Read-only, and the history API finds only new messages</td></tr>
+    <tr><td>AI</td><td>Groq (<code>openai/gpt-oss-120b</code>) with JSON output</td><td>Judges by meaning not keywords, returns structured fields, free tier for the pilot</td></tr>
+    <tr><td>Notifications</td><td>Telegram Bot API (long polling)</td><td>Free, needs no public webhook, supports a one-tap button</td></tr>
+    <tr><td>Storage</td><td>SQLite</td><td>Enough for a pilot. Holds only accounts and duplicate markers</td></tr>
+    <tr><td>Secrets</td><td>Fernet-encrypted refresh tokens, signed session cookies</td><td>Tokens never stored in plain text</td></tr>
+    <tr><td>Background work</td><td>Threads inside the app (8 parallel users)</td><td>No extra infrastructure to run</td></tr>
+    <tr><td>Tests</td><td>pytest</td><td>Covers linking, duplicates, parsing, message format</td></tr>
+  </table>
+
+  <h2>What is stored, and what is not</h2>
+  <div class="two">
+    <div class="card"><b>Stored</b><ul class="plain">
+      <li>Google email address</li><li>Encrypted refresh token</li><li>Telegram chat id</li>
+      <li>Gmail cursor, on/off flag</li><li>SHA-256 of each message id (pruned after 60 days)</li></ul></div>
+    <div class="card"><b>Never stored</b><ul class="plain">
+      <li>Email bodies, subjects, senders</li><li>Extracted details (dates, links)</li>
+      <li>Rejections or irrelevant mail, which are processed and dropped</li></ul></div>
+  </div>
+
+  <h2>Phases</h2>
+  <div class="phase"><div class="tag done">Done</div><div>
+    <h3>Phase 1: core pipeline</h3>
+    <ul><li>Gmail OAuth, new-mail detection, Promotions/Social/Spam skipped</li>
+    <li>Groq-based classification and extraction, no invented details, unsure leans to notify</li>
+    <li>Telegram summary with sender and subject, retry on failure, duplicate marker</li>
+    <li>Delete-everything and pause controls</li></ul></div></div>
+
+  <div class="phase"><div class="tag done">Done</div><div>
+    <h3>Phase 2: one-tap onboarding</h3>
+    <ul><li>Bot-first flow: Start → Connect Gmail → Allow. About 3 taps, no dashboard needed</li>
+    <li>The Telegram account is verified by the flow itself. The code is single-use and expires in 10 minutes</li>
+    <li>The consent page shows which Telegram account will receive alerts, to stop someone linking a victim's Gmail to their own chat</li>
+    <li>Student guide with screenshots-style walkthrough</li></ul></div></div>
+
+  <div class="phase"><div class="tag done">Done</div><div>
+    <h3>Phase 2b: tap-only bot and persistent history</h3>
+    <ul><li>No commands to type: Telegram's Start button, then inline buttons (Connect Gmail, Pause/Resume, Delete my data with confirmation). Any message shows the buttons again</li>
+    <li>Each alert is a normal Telegram message that is never edited or deleted, so students find earlier alerts in the chat next day and can search them. Telegram keeps this history, not our database</li></ul></div></div>
+
+  <div class="phase"><div class="tag next">Next</div><div>
+    <h3>Phase 3: pilot (20–50 volunteers)</h3>
+    <ul><li>Create Google OAuth client and Telegram bot, deploy on a small server with HTTPS</li>
+    <li>Run one placement period and compare alerts against each inbox to find misses</li>
+    <li>Tune the classifier prompt using misses and false alarms</li>
+    <li>Start Google's verification for the restricted Gmail scope (needed beyond 100 users)</li></ul></div></div>
+
+  <div class="phase"><div class="tag next">Next</div><div>
+    <h3>Phase 4: scale to ~1,200 students</h3>
+    <ul><li>Google verification complete, college backing announced</li>
+    <li>Move SQLite to Postgres, add monitoring and error alerts</li>
+    <li>Handle placement-drive bursts (hundreds of mails in minutes), consider Gmail push instead of polling</li></ul></div></div>
+
+  <div class="phase"><div class="tag later">Later</div><div>
+    <h3>Phase 5: extras</h3>
+    <ul><li>Google Calendar event plus a day-before reminder</li>
+    <li>Fake or phishing email warning</li>
+    <li>WhatsApp, Outlook accounts</li></ul></div></div>
+
+  <h2>Risks to watch</h2>
+  <table>
+    <tr><th>Risk</th><th>Mitigation</th></tr>
+    <tr><td>Missing an important email</td><td>Lean to notify when unsure; pilot comparison against real inboxes</td></tr>
+    <tr><td>Google verification delay</td><td>Start early; 100 test users allowed meanwhile</td></tr>
+    <tr><td>College accounts block third-party apps</td><td>Check with college IT; allow personal Gmail</td></tr>
+    <tr><td>Prompt injection inside emails</td><td>Email treated as untrusted data; output limited to a fixed schema</td></tr>
+    <tr><td>Alert sent to the wrong person</td><td>Single-use expiring codes, Telegram name shown before consent</td></tr>
+  </table>
+</div>
+</body>
+</html>

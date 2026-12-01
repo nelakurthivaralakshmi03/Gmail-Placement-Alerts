@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Placement Alerts: setup and testing guide</title>
+<style>
+  :root{--ink:#1f2430;--mute:#5d6577;--line:#e3e7ef;--bg:#f6f8fc;--blue:#1a73e8;--green:#188038;--red:#c5221f;--card:#fff}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink);background:var(--bg);line-height:1.55}
+  .wrap{max-width:820px;margin:0 auto;padding:32px 18px 60px}
+  h1{margin:0 0 6px;font-size:30px}
+  h2{margin:36px 0 12px;font-size:22px}
+  .lead{color:var(--mute);margin:0 0 20px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:14px}
+  .card h3{margin:0 0 8px;font-size:17px;display:flex;align-items:center;gap:10px}
+  .n{background:var(--blue);color:#fff;border-radius:50%;width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;font-size:14px;flex:none}
+  ol,ul{margin:6px 0 0;padding-left:22px}
+  li{margin:4px 0}
+  code,pre{font-family:ui-monospace,Consolas,monospace;font-size:13.5px}
+  code{background:#eef2f9;border-radius:5px;padding:1px 6px}
+  pre{background:#1f2430;color:#e8ecf5;border-radius:10px;padding:12px 14px;overflow:auto;margin:10px 0 0}
+  .note{border-left:4px solid var(--blue);background:#eaf2fe;border-radius:8px;padding:10px 14px;margin:10px 0 0;font-size:14.5px}
+  .warn{border-left-color:var(--red);background:#fdecea}
+  table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;font-size:14.5px}
+  th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{background:#eef2f9;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute)}
+  tr:last-child td{border-bottom:0}
+  label{display:flex;gap:8px;align-items:flex-start;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Setup and testing guide</h1>
+  <p class="lead">Get Placement Alerts running on your own computer and check it end to end. Tick each box as you go.</p>
+
+  <h2>Part 1: Accounts and keys</h2>
+
+  <div class="card"><h3><span class="n">1</span>Telegram bot (2 min)</h3>
+    <ol>
+      <li>In Telegram, open <b>@BotFather</b> and send <code>/newbot</code>.</li>
+      <li>Choose a name and a username ending in <code>bot</code>.</li>
+      <li>Copy the <b>token</b> and the <b>username</b> (without the @).</li>
+    </ol></div>
+
+  <div class="card"><h3><span class="n">2</span>Free AI key: Groq (1 min)</h3>
+    <ol>
+      <li>Go to <b>https://console.groq.com/keys</b> and sign up or sign in.</li>
+      <li>Click <b>Create API Key</b> and copy it right away.</li>
+      <li>In <code>.env</code> set <code>GROQ_API_KEY=...</code></li>
+    </ol>
+    <div class="note">Free tiers have rate limits. Test with <b>your own</b> emails only, and check Groq's data terms before sending real student emails through it.</div></div>
+
+  <div class="card"><h3><span class="n">3</span>Google OAuth client (about 10 min)</h3>
+    <ol>
+      <li>In Google Cloud Console, create a project.</li>
+      <li><b>APIs &amp; Services → Library:</b> enable the <b>Gmail API</b>.</li>
+      <li><b>OAuth consent screen:</b> choose <b>External</b>, fill in app name and your email.</li>
+      <li>Add the scope <code>gmail.readonly</code>.</li>
+      <li>Under <b>Test users</b>, add the Gmail address you will test with.</li>
+      <li><b>Credentials → Create credentials → OAuth client ID → Web application.</b></li>
+      <li>Authorised redirect URI: exactly <code>http://localhost:8000/auth/callback</code></li>
+      <li>Copy the <b>Client ID</b> and <b>Client secret</b>.</li>
+    </ol>
+    <div class="note">While the app is in testing mode, only the Test users you add can connect.</div></div>
+
+  <div class="card"><h3><span class="n">4</span>Fill in <code>.env</code></h3>
+    <p>Open <code>C:\Users\nelak\Downloads\project\.env</code>. The two secret keys are already filled in. Add the rest:</p>
+<pre>GOOGLE_CLIENT_ID=...
+GOOGLE_CLIENT_SECRET=...
+TELEGRAM_BOT_TOKEN=...
+TELEGRAM_BOT_USERNAME=yourbot_username
+GROQ_API_KEY=...</pre>
+    <p>If Groq rejects the default model name, set <code>GROQ_MODEL</code> to a current model from the Groq console.</p>
+    <div class="note warn"><code>.env</code> holds secrets. Never share it, post it, or commit it to git.</div></div>
+
+  <h2>Part 2: Test in this order</h2>
+
+  <div class="card"><h3><span class="n">A</span>Test the AI step alone</h3>
+    <p>Needs only your Groq key.</p>
+<pre>cd C:\Users\nelak\Downloads\project
+.venv\Scripts\python scripts\try_classifier.py</pre>
+    <ul>
+      <li><label><input type="checkbox"> The assessment email prints a formatted alert (company, date, time, link, instructions)</label></li>
+      <li><label><input type="checkbox"> The rejection email shows <code>Notify: False</code></label></li>
+      <li><label><input type="checkbox"> The course promotion shows <code>Notify: False</code></label></li>
+    </ul></div>
+
+  <div class="card"><h3><span class="n">B</span>Test the full flow</h3>
+<pre>.venv\Scripts\python -m uvicorn app.main:app --port 8000</pre>
+    <ul>
+      <li><label><input type="checkbox"> Open your bot in Telegram and tap <b>Start</b>. A <b>Connect Gmail</b> button appears</label></li>
+      <li><label><input type="checkbox"> Tap it. The page shows your Telegram name. Choose <b>Continue with Google</b></label></li>
+      <li><label><input type="checkbox"> Google shows an "unverified app" warning. Choose <b>Advanced</b>, continue, then <b>Allow</b></label></li>
+      <li><label><input type="checkbox"> Telegram shows "✅ All set" with <b>Pause</b> and <b>Delete my data</b> buttons</label></li>
+      <li><label><input type="checkbox"> From another account, email your Gmail a message like the sample in <code>scripts\try_classifier.py</code>. An alert arrives within about 60 seconds</label></li>
+      <li><label><input type="checkbox"> Tap <b>Pause</b>, send another email, and confirm nothing arrives. Tap <b>Resume</b></label></li>
+      <li><label><input type="checkbox"> Send a rejection-style email and a plain newsletter. Confirm no alert for either</label></li>
+      <li><label><input type="checkbox"> Close Telegram, reopen it later, and confirm the earlier alert is still in the chat</label></li>
+    </ul>
+    <div class="note">Mail that Gmail files under Promotions or Social is skipped on purpose. Test with plain emails to your Primary inbox.</div></div>
+
+  <div class="card"><h3><span class="n">C</span>Run the automated tests</h3>
+<pre>.venv\Scripts\python -m pytest -q</pre>
+    <p>All 13 tests should pass. They need no keys.</p></div>
+
+  <h2>If something goes wrong</h2>
+  <table>
+    <tr><th>Problem</th><th>Fix</th></tr>
+    <tr><td><code>redirect_uri_mismatch</code></td><td>The URI in Google Console must be exactly <code>http://localhost:8000/auth/callback</code></td></tr>
+    <tr><td>"Access blocked"</td><td>Add your Gmail address under Test users on the OAuth consent screen</td></tr>
+    <tr><td>Bot does not reply</td><td>Check the token and username in <code>.env</code>, and make sure uvicorn is running</td></tr>
+    <tr><td>No alert after sending an email</td><td>Wait one polling cycle (60 seconds). Check the mail landed in Primary, not Promotions</td></tr>
+    <tr><td>Google gave no offline access</td><td>Remove the app under Google Account → Security → Third-party access, then connect again</td></tr>
+    <tr><td>Any other error</td><td>Read the terminal where uvicorn runs and send the message to Claude</td></tr>
+  </table>
+</div>
+</body>
+</html>

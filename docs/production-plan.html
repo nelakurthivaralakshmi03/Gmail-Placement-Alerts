@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Placement Alerts: production plan</title>
+<style>
+:root{--ink:#1f2430;--mute:#5d6577;--line:#e3e7ef;--bg:#f6f8fc;--blue:#1a73e8;--green:#188038;--amber:#b06000;--red:#c5221f;--card:#fff}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink);background:var(--bg);line-height:1.55}
+.wrap{max-width:980px;margin:0 auto;padding:32px 18px 70px}
+h1{margin:0 0 6px;font-size:30px}
+h2{margin:40px 0 12px;font-size:23px}
+h3{margin:24px 0 8px;font-size:18px}
+.lead{color:var(--mute);margin:0 0 20px;font-size:17px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.stat .n{font-size:26px;font-weight:700}
+.stat small{color:var(--mute)}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;font-size:14.5px;margin:8px 0}
+th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:#eef2f9;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute)}
+tr:last-child td{border-bottom:0}
+.pill{display:inline-block;font-size:12px;font-weight:700;border-radius:99px;padding:2px 10px;white-space:nowrap}
+.p0{background:#fdecea;color:var(--red)}
+.p1{background:#fff1d6;color:var(--amber)}
+.p2{background:#eef2f9;color:var(--mute)}
+.ok{background:#e6f4ea;color:var(--green)}
+.note{border-left:4px solid var(--blue);background:#eaf2fe;border-radius:8px;padding:12px 16px;margin:14px 0}
+.note.warn{border-left-color:var(--amber);background:#fef3e0}
+code{background:#eef2f9;border-radius:5px;padding:1px 6px;font-size:13px}
+pre{background:#1f2430;color:#e8ecf5;border-radius:10px;padding:14px 16px;overflow:auto;font-size:13px;line-height:1.5}
+pre code{background:none;padding:0;color:inherit}
+ul.check{list-style:none;padding-left:0}
+ul.check li{margin:6px 0;padding-left:28px;position:relative}
+ul.check li:before{content:"";position:absolute;left:0;top:4px;width:15px;height:15px;border:2px solid var(--mute);border-radius:4px}
+.phase{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px 18px 12px;margin:14px 0}
+.phase h3{margin-top:14px}
+@media(max-width:700px){.grid{grid-template-columns:1fr}}
+@media print{body{background:#fff}.wrap{max-width:none}pre{white-space:pre-wrap}}
+</style></head><body><div class="wrap">
+
+<h1>Placement Alerts: production plan</h1>
+<p class="lead">Status date 2026-11-26. Based on a read of every file in <code>app/</code>, <code>tests/</code>, <code>scripts/</code>, the README and the docs.</p>
+
+<div class="grid">
+  <div class="stat"><div class="n">Works locally</div><small>One user (you), 16 tests, SQLite, no hosting, no privacy policy.</small></div>
+  <div class="stat"><div class="n">Pilot: 2-3 weeks</div><small>20-90 volunteers, Google "unverified", needs Phases 0-2.</small></div>
+  <div class="stat"><div class="n">All 1,200: not yet</div><small>Needs Google verification, Postgres, a paid LLM tier and Phase 3.</small></div>
+</div>
+
+<div class="note warn"><b>Biggest non-code blocker: Google.</b> <code>gmail.readonly</code> is a restricted scope. Past about 100 users you need OAuth verification plus an annual paid third-party security assessment (CASA). Cheaper alternative: if your college uses Google Workspace, ask the admin to register the app as <b>Internal</b>. No verification is needed, but only college accounts can sign in.</div>
+
+<h2>1. Code review findings</h2>
+<h3>Must fix before any public launch <span class="pill p0">P0</span></h3>
+<table>
+<tr><th>#</th><th>Where</th><th>Issue</th><th>Fix</th></tr>
+<tr><td>1</td><td><code>config.py</code></td><td><code>SECRET_KEY</code> defaults to <code>"dev-only-change-me"</code>. The app starts silently with a known signing key if the variable is missing, so sessions can be forged.</td><td>Refuse to start in production when the key is the default or short.</td></tr>
+<tr><td>2</td><td><code>main.py</code> <code>/connect</code>, <code>/auth/callback</code></td><td><b>Account-binding phishing.</b> An attacker gets a connect link from the bot and sends it to a victim. The victim approves Google, and the victim's email summaries go to the attacker's Telegram.</td><td>A confirmation in Telegram doesn't help (the attacker owns that chat). Show a short code on the web page after Google sign-in that the student must type into the bot. Also warn loudly and optionally restrict to your college domain.</td></tr>
+<tr><td>3</td><td><code>/delete</code>, <code>db.delete_user</code></td><td>Deleting an account does not revoke the Google refresh token.</td><td>Call Google's revoke endpoint before deleting, on both the web and Telegram paths.</td></tr>
+<tr><td>4</td><td>POST routes</td><td>No CSRF tokens; relies on SameSite=lax only.</td><td>Add a per-session CSRF token or an Origin check.</td></tr>
+<tr><td>5</td><td><code>worker.py</code></td><td><b>One bad email blocks a student's whole inbox.</b> If classify or send raises, the cursor never advances and it retries every minute forever.</td><td>Per-message try/except with a retry counter. After N failures send "could not analyse, check inbox" and move on. Backoff on 429/5xx.</td></tr>
+<tr><td>6</td><td><code>gmail.py</code> 404 path</td><td>A stale history cursor silently skips every email since. Missing mail is the "worst outcome" in your own prompt.</td><td>Tell the student about the gap and log a metric.</td></tr>
+<tr><td>7</td><td><code>main.py</code> <code>lifespan</code></td><td>Worker and Telegram polling run as threads inside the web process. Two replicas give duplicate alerts and Telegram 409 errors.</td><td>Run exactly one instance for the pilot. Later split web and worker, and move Telegram to a webhook.</td></tr>
+<tr><td>8</td><td>Whole app</td><td>No privacy policy or terms. Required by Google verification and data-protection law (India DPDP Act 2023 if students are in India). Email text goes to Groq; summaries go to Telegram.</td><td>Publish <code>/privacy</code> and <code>/terms</code> and link them from the home page and consent screen (template below).</td></tr>
+<tr><td>9</td><td><code>.env</code></td><td>Live secrets in a folder with no git. Easy to leak via zip, cloud sync or screen share.</td><td>Rotate all secrets on the server; use the host's secret manager; never ship <code>.env</code>.</td></tr>
+</table>
+
+<h3>Should fix for the pilot <span class="pill p1">P1</span></h3>
+<table>
+<tr><th>#</th><th>Where</th><th>Issue and fix</th></tr>
+<tr><td>10</td><td><code>classifier.py</code></td><td>No retry or backoff; free-tier Groq limits will hit during placement drives. Add retry with jitter, honour <code>Retry-After</code>, a fallback model and a paid tier. Review Groq's data-retention terms.</td></tr>
+<tr><td>11</td><td><code>telegram.py</code></td><td>No handling of 429 <code>retry_after</code>. Sleep and retry once.</td></tr>
+<tr><td>12</td><td>Whole app</td><td>No <code>/healthz</code>, metrics or alerting. Add a health endpoint (DB ping plus worker heartbeat), an uptime monitor and Sentry.</td></tr>
+<tr><td>13</td><td><code>db.py</code></td><td>New SQLite connection per call under one global lock; schema has no migration path. Fine for the pilot; move to Postgres with Alembic before scaling.</td></tr>
+<tr><td>14</td><td><code>requirements.txt</code></td><td>All <code>&gt;=</code>, no lock file. Pin with <code>pip-compile</code> or <code>uv lock</code>.</td></tr>
+<tr><td>15</td><td><code>crypto.py</code></td><td>Single Fernet key, no rotation. Use <code>MultiFernet</code>.</td></tr>
+<tr><td>16</td><td><code>main.py</code></td><td>No rate limiting or security headers. Add limits at the proxy; HSTS, CSP, <code>X-Content-Type-Options</code>, <code>Referrer-Policy</code>.</td></tr>
+<tr><td>17</td><td><code>main.py</code></td><td><code>OAUTHLIB_RELAX_TOKEN_SCOPE</code> is global; the insecure-transport flag keys off a URL string. Assert https in production.</td></tr>
+<tr><td>18</td><td>Prompt injection</td><td>A crafted email can make the bot relay a phishing link as an alert. Flag links whose domain differs from the sender's; keep the <code>needs_check</code> warning.</td></tr>
+<tr><td>19</td><td>Tests</td><td>Nothing covers <code>worker</code>, HTTP routes, <code>new_message_ids</code> or the OAuth callback. Add <code>TestClient</code> route tests, worker tests with fakes, and CI.</td></tr>
+<tr><td>20</td><td><code>db.upsert_user</code></td><td>Re-login sets <code>monitoring=1</code>, undoing a deliberate pause. Keep the existing value unless the pause was caused by revoked access.</td></tr>
+</table>
+
+<h3>Later <span class="pill p2">P2</span></h3>
+<p>Gmail push (Pub/Sub) instead of polling, calendar reminders, WhatsApp/Outlook, log retention policy, admin dashboard, data export.</p>
+
+<h2>2. Plan of action</h2>
+<div class="phase"><h3>Phase 0: Decisions (days 1-3)</h3><ul class="check">
+<li>Pick scope: pilot (up to 90) or all 1,200. Internal (Workspace) or verified public app.</li>
+<li>Name the legal owner / data controller and a grievance contact email.</li>
+<li>Choose a host (one small VM or container platform) with a persistent disk or managed Postgres.</li>
+<li>Domain name and HTTPS.</li></ul></div>
+<div class="phase"><h3>Phase 1: Code hardening (week 1)</h3><ul class="check">
+<li>Fix findings 1, 3, 4, 5, 6, 7, 20.</li>
+<li>Fix finding 2 with the typed confirmation code between web page and bot.</li>
+<li>Add the <code>MAX_USERS</code> cap and waiting-list message.</li>
+<li><code>/healthz</code>, structured logging, Sentry.</li>
+<li>Pin dependencies, add CI, expand tests.</li></ul></div>
+<div class="phase"><h3>Phase 2: Deploy and pilot (weeks 2-3)</h3><ul class="check">
+<li>Dockerfile, single-instance deploy, secrets in the host manager, rotate all keys.</li>
+<li>Set <code>BASE_URL</code>, add the redirect URI in Google Cloud, set the app to "In production".</li>
+<li>Publish <code>/privacy</code> and <code>/terms</code>; add them to the OAuth consent screen.</li>
+<li>Nightly encrypted DB backup and a tested restore.</li>
+<li>Pilot with 20-90 volunteers for one placement cycle; track missed alerts and false alarms.</li></ul></div>
+<div class="phase"><h3>Phase 3: Scale to all students (after the pilot)</h3><ul class="check">
+<li>Submit Google OAuth verification and the CASA assessment (budget 4-8 weeks).</li>
+<li>Postgres with Alembic; split web and worker; Telegram webhook.</li>
+<li>Paid LLM tier with a data-processing agreement; queue and rate-limit LLM calls.</li>
+<li>Load test: 1,200 users on 60 s polls plus a 500-email burst.</li>
+<li>Runbook, an on-call owner, and student status messaging.</li></ul></div>
+
+<h2>3. Go / no-go checklist</h2>
+<table>
+<tr><th>Gate</th><th>Owner</th><th>Done</th><th>Date</th></tr>
+<tr><td>Secrets rotated, none in repo or zip</td><td></td><td>&#9744;</td><td></td></tr>
+<tr><td>SECRET_KEY and TOKEN_ENCRYPTION_KEY set in production</td><td></td><td>&#9744;</td><td></td></tr>
+<tr><td>HTTPS live; BASE_URL matches the Google redirect URI</td><td></td><td>&#9744;</td><td></td></tr>
+<tr><td>Privacy policy and terms published and linked</td><td></td><td>&#9744;</td><td></td></tr>
+<tr><td>Delete revokes the Google token (tested)</td><td></td><td>&#9744;</td><td></td></tr>
+<tr><td>Poison-email handling tested</td><td></td><td>&#9744;</td><td></td></tr>
+<tr><td>Single instance enforced and documented</td><td></td><td>&#9744;</td><td></td></tr>
+<tr><td>Backups and restore tested</td><td></td><td>&#9744;</td><td></td></tr>
+<tr><td>Health check, uptime alert and error tracker</td><td></td><td>&#9744;</td><td></td></tr>
+<tr><td>MAX_USERS cap in place</td><td></td><td>&#9744;</td><td></td></tr>
+<tr><td>LLM provider terms reviewed (retention, training)</td><td></td><td>&#9744;</td><td></td></tr>
+<tr><td>Pilot of at least 2 weeks with zero missed critical emails</td><td></td><td>&#9744;</td><td></td></tr>
+</table>
+
+<h2>4. Sample formats</h2>
+
+<h3>4.1 Production <code>.env</code> (values come from the host's secret manager)</h3>
+<pre><code>APP_ENV=production
+BASE_URL=https://alerts.yourcollege.edu
+SECRET_KEY=&lt;32+ random bytes&gt;              # app must refuse to start if missing
+TOKEN_ENCRYPTION_KEYS=&lt;new_key&gt;,&lt;old_key&gt;  # newest first (MultiFernet)
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+TELEGRAM_BOT_TOKEN=
+TELEGRAM_BOT_USERNAME=
+TELEGRAM_WEBHOOK_SECRET=&lt;random&gt;           # once on webhook
+GROQ_API_KEY=
+GROQ_MODEL=
+GROQ_FALLBACK_MODEL=
+DATABASE_URL=postgresql://user:pass@host:5432/alerts
+MAX_USERS=90
+ALLOWED_EMAIL_DOMAINS=                     # optional, e.g. yourcollege.edu
+POLL_SECONDS=60
+SENTRY_DSN=</code></pre>
+
+<h3>4.2 Dockerfile</h3>
+<pre><code>FROM python:3.11-slim
+WORKDIR /srv
+COPY requirements.lock .
+RUN pip install --no-cache-dir -r requirements.lock
+COPY app ./app
+ENV PYTHONUNBUFFERED=1
+# ONE worker: the monitor thread runs inside this process (finding 7)
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1", "--proxy-headers"]</code></pre>
+
+<h3>4.3 Privacy policy skeleton</h3>
+<pre><code>Placement Alerts: Privacy Policy                    Effective: &lt;date&gt;
+1. Who we are: &lt;legal owner&gt;, contact / grievance: &lt;email&gt;
+2. What we access: new emails in your Gmail inbox, read-only (gmail.readonly).
+3. What we do: an AI model (provided by &lt;Groq&gt;) reads each new email's text to decide
+   whether it is a placement or internship email. If yes, a summary including sender and
+   subject is sent to your Telegram. Telegram stores it under its own policy.
+4. What we store: your Google email, an encrypted access token, your Telegram chat ID,
+   and a hashed duplicate marker per email (60 days). We do NOT store email content.
+5. Who receives data: Google (OAuth), &lt;Groq&gt; (email text, processing only),
+   Telegram (alerts), &lt;host&gt;.
+6. Your choices: pause or delete in the bot or website. Deletion removes our records and
+   revokes our Google access. You can also revoke at myaccount.google.com/permissions.
+7. Security: tokens encrypted at rest, HTTPS only, access limited to &lt;named roles&gt;.
+8. Retention: markers 60 days; account data until you delete it.
+9. Google API Services User Data Policy: our use of information received from Google APIs
+   adheres to the Google API Services User Data Policy, including the Limited Use requirements.
+10. Changes and contact: &lt;email&gt;</code></pre>
+
+<h3>4.4 Incident runbook entry</h3>
+<pre><code>INCIDENT: &lt;title&gt;        Severity: SEV1/2/3     Opened: &lt;time&gt;     Owner: &lt;name&gt;
+Symptom:            (what students see)
+Detection:          (alert or student report)
+Impact:             (# students; emails delayed / missed / duplicated)
+Immediate action:   (pause worker? rotate key? revoke tokens?)
+Root cause:
+Student comms sent: [ ] Telegram broadcast  [ ] Website banner
+Follow-ups:         (ticket links, owner, due date)
+If personal data was exposed: notify &lt;grievance owner&gt; within &lt;policy window&gt;.</code></pre>
+
+<h3>4.5 Pilot evaluation sheet (one row per placement email in an inbox)</h3>
+<table>
+<tr><th>Date</th><th>Student (anonymous ID)</th><th>Real placement email?</th><th>Alert received?</th><th>Delay (min)</th><th>Details correct?</th><th>Notes</th></tr>
+<tr><td>2026-__-__</td><td>S-014</td><td>Y</td><td>Y</td><td>2</td><td>Y / N / part</td><td></td></tr>
+</table>
+<div class="note"><b>Targets before scaling:</b> recall at least 99% on real placement emails, false alarms under 5%, median delay under 3 minutes, zero duplicate alerts.</div>
+
+<h3>4.6 Weekly ops report</h3>
+<pre><code>Week of: ____   Active users: ___   New: ___   Deleted: ___   Revoked: ___
+Emails scanned: ___   Alerts sent: ___   LLM errors: ___   Telegram errors: ___
+Missed-email reports: ___   Duplicates: ___   p95 alert delay: ___ min
+Open incidents: ___   Next-week actions: ___</code></pre>
+
+</div></body></html>
